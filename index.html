@@ -15,7 +15,7 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="/logo/votesphere-icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%logo/votesphere-icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -35,6 +35,21 @@
     </script>
   </head>
   <body class="bg-[#F6F8FC] text-[#14213D] dark:bg-[#0B1220] dark:text-[#EEF2FA] antialiased selection:bg-[#3157D5]/20 selection:text-[#14213D] dark:selection:bg-[#7657E8]/35 dark:selection:text-white">
+    <script>
+      (function () {
+        var l = window.location;
+        if (l.search && l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&');
+            })
+            .join('?');
+          window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash);
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

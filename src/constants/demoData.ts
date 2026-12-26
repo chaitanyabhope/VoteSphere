@@ -1,4 +1,5 @@
 import type { ActivityItem, Candidate, Election, NotificationItem } from '../types';
+import { VISUAL_ASSETS } from './index';
 
 /**
  * Clearly labelled DEMO DATA for Part 1 UI development previews only.
@@ -182,7 +183,7 @@ export const DEMO_CANDIDATES: Candidate[] = [
     name: 'Ananya Deshmukh',
     roleTitle: 'Final Year Computer Science',
     description: 'Focused on transparent club budgeting, extended exam-week library hours, and mentorship programs.',
-    photoURL: '/src/assets/images/avatar_coordinator_1798275175815.jpg',
+    photoURL: VISUAL_ASSETS.coordinatorAvatar,
     manifesto:
       'Publish quarterly student activity ledger summaries, introduce structured peer-review panels for grant allocations, and streamline room reservations.',
     createdAt: isoOffset(-15),

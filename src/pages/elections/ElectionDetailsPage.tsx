@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarClock,
@@ -51,6 +51,7 @@ const statusIcons = {
 
 export const ElectionDetailsPage: React.FC = () => {
   const { electionId = '' } = useParams();
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [election, setElection] = useState<Election | null>(null);
@@ -104,9 +105,7 @@ export const ElectionDetailsPage: React.FC = () => {
           title="Election not found"
           description="The election you requested could not be found in the Part 1 preview catalog."
           actionLabel="Back to Explore Elections"
-          onAction={() => {
-            window.location.href = ROUTES.explore;
-          }}
+          onAction={() => navigate(ROUTES.explore)}
         />
       </div>
     );

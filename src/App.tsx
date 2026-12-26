@@ -13,7 +13,7 @@ export function App() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <BrowserRouter>
+            <BrowserRouter basename={import.meta.env.BASE_URL}>
               <AppRoutes />
               <ToastContainer />
             </BrowserRouter>

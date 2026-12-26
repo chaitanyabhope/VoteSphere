@@ -67,7 +67,7 @@ export class ErrorBoundary extends React.Component<
               <Button
                 variant="outline"
                 onClick={() => {
-                  window.location.href = '/';
+                  window.location.href = import.meta.env.BASE_URL || '/';
                 }}
               >
                 Go Home

@@ -1,4 +1,8 @@
 import type { ElectionCategory, ElectionType, ElectionAccessType } from '../types';
+import heroBallotImg from '../assets/images/hero_digital_ballot_1798275174622.jpg';
+import electionHallImg from '../assets/images/election_hall_modern_1798275175185.jpg';
+import trustGlassImg from '../assets/images/trust_glass_layers_1798275173913.jpg';
+import coordinatorAvatarImg from '../assets/images/avatar_coordinator_1798275175815.jpg';
 
 export const APP_INFO = {
   name: 'VoteSphere',
@@ -11,10 +15,10 @@ export const APP_INFO = {
 } as const;
 
 export const VISUAL_ASSETS = {
-  heroBallot: '/src/assets/images/hero_digital_ballot_1798275174622.jpg',
-  electionHall: '/src/assets/images/election_hall_modern_1798275175185.jpg',
-  trustGlass: '/src/assets/images/trust_glass_layers_1798275173913.jpg',
-  coordinatorAvatar: '/src/assets/images/avatar_coordinator_1798275175815.jpg',
+  heroBallot: heroBallotImg,
+  electionHall: electionHallImg,
+  trustGlass: trustGlassImg,
+  coordinatorAvatar: coordinatorAvatarImg,
 } as const;
 
 export const ELECTION_CATEGORIES: Array<{
