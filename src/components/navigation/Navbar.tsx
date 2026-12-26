@@ -7,6 +7,7 @@ import { cn } from '../../utils/cn';
 
 const NAV_LINKS = [
   { label: 'Home', path: '/' },
+  { label: 'Dashboard', path: '/dashboard' },
   { label: 'Explore Elections', path: '/explore' },
   { label: 'How It Works', path: '/how-it-works' },
   { label: 'Features', path: '/features' },

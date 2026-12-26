@@ -1,10 +1,12 @@
 import React, { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { Compass, HelpCircle, LogIn, UserPlus } from 'lucide-react';
+import { HelpCircle, LogIn, UserPlus } from 'lucide-react';
 import { PublicLayout } from '../layouts/PublicLayout';
+import { UserAppLayout } from '../layouts/UserAppLayout';
 import { PageSkeletonLoader } from '../components/feedback/SkeletonLoader';
 import { LandingPage } from '../pages/landing/LandingPage';
 
+// Public Prompt 1 routes
 const HowItWorksPage = lazy(() =>
   import('../pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
 );
@@ -24,30 +26,67 @@ const NotFoundPage = lazy(() =>
   import('../pages/errors/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 
+// Prompt 2 User Workspace routes
+const DashboardPage = lazy(() =>
+  import('../pages/app/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const ExplorePage = lazy(() =>
+  import('../pages/app/ExplorePage').then((m) => ({ default: m.ExplorePage }))
+);
+const ElectionDetailsPage = lazy(() =>
+  import('../pages/app/ElectionDetailsPage').then((m) => ({ default: m.ElectionDetailsPage }))
+);
+const CandidateProfilePage = lazy(() =>
+  import('../pages/app/CandidateProfilePage').then((m) => ({ default: m.CandidateProfilePage }))
+);
+const VotePlaceholderPage = lazy(() =>
+  import('../pages/app/VotePlaceholderPage').then((m) => ({ default: m.VotePlaceholderPage }))
+);
+const MyElectionsPage = lazy(() =>
+  import('../pages/app/MyElectionsPage').then((m) => ({ default: m.MyElectionsPage }))
+);
+const MyVotesPage = lazy(() =>
+  import('../pages/app/MyVotesPage').then((m) => ({ default: m.MyVotesPage }))
+);
+const ResultsPage = lazy(() =>
+  import('../pages/app/ResultsPage').then((m) => ({ default: m.ResultsPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('../pages/app/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
+const ProfilePage = lazy(() =>
+  import('../pages/app/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const SettingsPage = lazy(() =>
+  import('../pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const InvitationPage = lazy(() =>
+  import('../pages/app/InvitationPage').then((m) => ({ default: m.InvitationPage }))
+);
+
 export const AppRoutes: React.FC = () => {
   return (
     <Suspense fallback={<PageSkeletonLoader />}>
       <Routes>
+        {/* User Application Layout (Prompt 2) */}
+        <Route element={<UserAppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/election/:id" element={<ElectionDetailsPage />} />
+          <Route path="/candidate/:id" element={<CandidateProfilePage />} />
+          <Route path="/vote-placeholder/:id" element={<VotePlaceholderPage />} />
+          <Route path="/my-elections" element={<MyElectionsPage />} />
+          <Route path="/my-votes" element={<MyVotesPage />} />
+          <Route path="/results" element={<ResultsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/invitation" element={<InvitationPage />} />
+        </Route>
+
+        {/* Public Landing & Informational Layout (Prompt 1 preserved) */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
-          <Route
-            path="/explore"
-            element={
-              <StagePlaceholderPage
-                eyebrow="Discovery Hub"
-                title="Explore Elections"
-                description="Browse public and invited elections, filter by category and status, and inspect detailed candidate profiles once Prompt 2 is implemented."
-                targetStage="Prompt 2"
-                icon={<Compass className="h-5 w-5" aria-hidden="true" />}
-                plannedItems={[
-                  'Searchable election directory',
-                  'Category and status filtering',
-                  'Election detail pages & timelines',
-                  'Published results UI preview',
-                ]}
-              />
-            }
-          />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -57,7 +96,7 @@ export const AppRoutes: React.FC = () => {
               <StagePlaceholderPage
                 eyebrow="Authentication"
                 title="Sign in to VoteSphere"
-                description="User sign-in is intentionally disabled in Prompt 1. Real Firebase Authentication and Phone OTP verification will be added in Prompt 4."
+                description="User sign-in is intentionally disabled in Prompt 2. You can explore the full demo workspace now, while Firebase Authentication and Phone OTP arrive in Prompt 4."
                 targetStage="Prompt 4"
                 icon={<LogIn className="h-5 w-5" aria-hidden="true" />}
                 plannedItems={[
@@ -75,7 +114,7 @@ export const AppRoutes: React.FC = () => {
               <StagePlaceholderPage
                 eyebrow="Account Setup"
                 title="Create a VoteSphere Account"
-                description="Account registration and profile creation will connect to Firebase Authentication and Cloud Firestore in Prompt 4. No personal data is collected here yet."
+                description="Account registration will connect to Firebase Authentication and Cloud Firestore in Prompt 4. Preview the interactive user dashboard and election directory today using demo data."
                 targetStage="Prompt 4"
                 icon={<UserPlus className="h-5 w-5" aria-hidden="true" />}
                 plannedItems={[
@@ -93,8 +132,8 @@ export const AppRoutes: React.FC = () => {
               <StagePlaceholderPage
                 eyebrow="Help & Support"
                 title="Help & Support"
-                description="Support guides, organizer checklists, and contact channels will be expanded alongside election management features in subsequent prompts."
-                targetStage="Prompts 2–4"
+                description="Support guides, organizer checklists, and contact channels will be expanded alongside election creation features in Prompt 3 and backend workflows in Prompt 4."
+                targetStage="Prompts 3–4"
                 icon={<HelpCircle className="h-5 w-5" aria-hidden="true" />}
                 plannedItems={[
                   'Organizer setup guide',

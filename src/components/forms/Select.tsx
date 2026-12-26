@@ -26,7 +26,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-sm font-medium text-[#14213D] dark:text-slate-200"
+            className="block text-sm font-medium text-[#0F172A] dark:text-slate-200"
           >
             {label}
             {props.required && <span className="text-[#DC4545] ml-0.5" aria-hidden="true">*</span>}
@@ -40,10 +40,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
             className={cn(
-              'w-full h-11 appearance-none rounded-lg border bg-white dark:bg-[#0F172A] pl-3.5 pr-10 text-[15px] text-[#14213D] dark:text-slate-100 transition-colors cursor-pointer',
+              'w-full h-11 appearance-none rounded-lg border bg-white dark:bg-[#0F1526] pl-3.5 pr-10 text-[15px] text-[#0F172A] dark:text-slate-100 transition-colors cursor-pointer',
               error
                 ? 'border-[#DC4545] focus-visible:outline-[#DC4545]'
-                : 'border-slate-300 dark:border-[#2B3B57] hover:border-slate-400 dark:hover:border-[#3E5378]',
+                : 'border-slate-300 dark:border-[#25304B] hover:border-slate-400 dark:hover:border-[#394A70]',
               'disabled:opacity-60 disabled:cursor-not-allowed',
               className
             )}

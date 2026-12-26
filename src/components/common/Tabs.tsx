@@ -27,7 +27,7 @@ export function Tabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#151F32] border border-slate-200/80 dark:border-[#24324B] overflow-x-auto max-w-full',
+        'inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#141B2D] border border-slate-200/80 dark:border-[#25304B] overflow-x-auto max-w-full',
         className
       )}
     >
@@ -43,8 +43,8 @@ export function Tabs<T extends string = string>({
             className={cn(
               'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer',
               isActive
-                ? 'bg-white dark:bg-[#24324B] text-[#14213D] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#14213D] dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#25304B] text-[#0F172A] dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200'
             )}
           >
             <span>{tab.label}</span>
@@ -52,7 +52,7 @@ export function Tabs<T extends string = string>({
               <span
                 className={cn(
                   'tabular-nums text-xs',
-                  isActive ? 'text-[#3157D5] dark:text-[#93ADFF]' : 'text-slate-500 dark:text-slate-500'
+                  isActive ? 'text-[#4338CA] dark:text-[#22D3EE]' : 'text-slate-500 dark:text-slate-400'
                 )}
               >
                 {tab.count}

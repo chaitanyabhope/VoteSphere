@@ -46,7 +46,7 @@ export const Avatar: React.FC<AvatarProps> = ({ name, src, size = 'md', classNam
       role="img"
       aria-label={name}
       className={cn(
-        'inline-flex items-center justify-center rounded-full bg-[#14213D]/10 text-[#14213D] dark:bg-[#3157D5]/25 dark:text-[#DBE4FF] font-semibold shrink-0 select-none',
+        'inline-flex items-center justify-center rounded-full bg-[#4338CA]/12 text-[#312E81] dark:bg-[#4F46E5]/30 dark:text-[#E0E7FF] font-semibold shrink-0 select-none',
         sizeClasses[size],
         className
       )}

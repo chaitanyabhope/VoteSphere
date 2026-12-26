@@ -56,7 +56,7 @@ export const StagePlaceholderPage: React.FC<StagePlaceholderPageProps> = ({
 
       <DemoBanner
         title={`Scheduled for ${targetStage}`}
-        description="Prompt 1 delivers the frontend foundation and landing page only. No backend, authentication, database, or live voting features are active yet."
+        description="Prompt 2 delivers the interactive user dashboard, election discovery, candidate profiles, results preview, notifications, and settings using local demo data. Real authentication and backend voting arrive in Prompts 3–4."
       />
 
       <Card padding="lg" className="space-y-5 dark:bg-[#141B2D] dark:border-[#25304B]">
@@ -78,16 +78,16 @@ export const StagePlaceholderPage: React.FC<StagePlaceholderPageProps> = ({
 
         <div className="pt-4 border-t border-slate-200/80 dark:border-[#25304B] flex flex-wrap items-center gap-3">
           <Link
-            to="/"
+            to="/dashboard"
             className="inline-flex items-center justify-center h-10 px-4.5 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-sm font-medium transition-colors"
           >
-            Return to Landing Page
+            Preview Demo Dashboard
           </Link>
           <Link
-            to="/features"
+            to="/explore"
             className="inline-flex items-center justify-center h-10 px-4.5 rounded-lg border border-slate-300 dark:border-[#303E5E] text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1B243B] transition-colors"
           >
-            View Planned Features
+            Discover Elections
           </Link>
         </div>
       </Card>

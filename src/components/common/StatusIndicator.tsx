@@ -9,7 +9,17 @@ import {
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
-export type IndicatorStatus = 'Live' | 'Open' | 'Upcoming' | 'Scheduled' | 'Closed' | 'Completed' | 'Draft' | 'Cancelled' | 'Planned';
+export type IndicatorStatus =
+  | 'Active'
+  | 'Live'
+  | 'Open'
+  | 'Upcoming'
+  | 'Scheduled'
+  | 'Closed'
+  | 'Completed'
+  | 'Draft'
+  | 'Cancelled'
+  | 'Planned';
 
 interface StatusIndicatorProps {
   status: IndicatorStatus;
@@ -20,6 +30,7 @@ const config: Record<
   IndicatorStatus,
   { color: string; icon: React.FC<{ className?: string }> }
 > = {
+  Active: { color: 'text-[#059669] dark:text-[#34D399]', icon: Radio },
   Live: { color: 'text-[#059669] dark:text-[#34D399]', icon: Radio },
   Open: { color: 'text-[#059669] dark:text-[#34D399]', icon: Radio },
   Upcoming: { color: 'text-[#0891B2] dark:text-[#22D3EE]', icon: Clock },

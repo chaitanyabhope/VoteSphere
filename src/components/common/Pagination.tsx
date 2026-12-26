@@ -29,7 +29,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         aria-label="Previous page"
-        className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324B] bg-white dark:bg-[#151F32] text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1B2840] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A243B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -45,8 +45,8 @@ export const Pagination: React.FC<PaginationProps> = ({
             className={cn(
               'inline-flex items-center justify-center h-9 min-w-9 px-2.5 rounded-lg text-sm font-medium tabular-nums transition-colors cursor-pointer',
               active
-                ? 'bg-[#3157D5] text-white'
-                : 'border border-slate-200 dark:border-[#24324B] bg-white dark:bg-[#151F32] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1B2840]'
+                ? 'bg-[#4338CA] dark:bg-[#4F46E5] text-white'
+                : 'border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A243B]'
             )}
           >
             {page}
@@ -59,7 +59,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         aria-label="Next page"
-        className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324B] bg-white dark:bg-[#151F32] text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1B2840] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A243B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>
