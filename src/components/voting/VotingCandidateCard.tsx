@@ -1,10 +1,11 @@
 import React from 'react';
 import { Check, Eye } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import type { ManagedCandidate } from '../../types/prompt3';
+import { Avatar } from '../common/Avatar';
+import type { CandidateDoc } from '../../types/firebase';
 
 interface VotingCandidateCardProps {
-  candidate: ManagedCandidate;
+  candidate: CandidateDoc;
   selected: boolean;
   selectionType: 'radio' | 'checkbox';
   disabled?: boolean;
@@ -20,13 +21,7 @@ export const VotingCandidateCard: React.FC<VotingCandidateCardProps> = ({
   onToggle,
   onViewProfile,
 }) => {
-  const initials = candidate.fullName
-    .replace(/^Option [A-Z]:\s*/i, '')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase();
+  const subtitle = [candidate.role, candidate.department].filter(Boolean).join(' · ');
 
   return (
     <div
@@ -39,27 +34,21 @@ export const VotingCandidateCard: React.FC<VotingCandidateCardProps> = ({
       )}
     >
       <div className="flex items-start gap-3.5">
-        {candidate.photoPreviewUrl ? (
+        {candidate.photoURL ? (
           <img
-            src={candidate.photoPreviewUrl}
-            alt={candidate.fullName}
+            src={candidate.photoURL}
+            alt={candidate.name}
             className="h-12 w-12 rounded-full object-cover border border-slate-200 dark:border-[#25304B] shrink-0"
           />
         ) : (
-          <span
-            aria-hidden="true"
-            style={{ backgroundColor: candidate.avatarColor }}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white text-sm font-bold shrink-0 select-none"
-          >
-            {initials}
-          </span>
+          <Avatar name={candidate.name} size="md" />
         )}
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-[#0F172A] dark:text-white leading-snug">
-            {candidate.fullName}
+            {candidate.name}
           </h3>
-          <p className="text-xs font-medium text-[#4338CA] dark:text-[#22D3EE] mt-0.5">
-            {candidate.position}
+          <p className="text-xs font-medium text-[#4338CA] dark:text-[#22D3EE] mt-0.5 truncate">
+            {subtitle || 'Candidate'}
           </p>
         </div>
 
@@ -67,7 +56,7 @@ export const VotingCandidateCard: React.FC<VotingCandidateCardProps> = ({
           type="button"
           role={selectionType}
           aria-checked={selected}
-          aria-label={`Select ${candidate.fullName}`}
+          aria-label={`Select ${candidate.name}`}
           disabled={disabled && !selected}
           onClick={onToggle}
           className={cn(
@@ -82,8 +71,8 @@ export const VotingCandidateCard: React.FC<VotingCandidateCardProps> = ({
         </button>
       </div>
 
-      <p className="mt-3.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-        {candidate.shortBio}
+      <p className="mt-3.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-3">
+        {candidate.manifesto || 'No manifesto summary provided for this candidate.'}
       </p>
 
       <div className="mt-auto pt-4 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-[#25304B]/80">

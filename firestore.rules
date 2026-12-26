@@ -329,11 +329,11 @@ service cloud.firestore {
         incoming().creatorUID == existing().creatorUID &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().totalVotes == existing().totalVotes &&
         incoming().eligibleCount == existing().eligibleCount && (
           // Tier 1: Super Admin override (status moderation, corrections)
           (
             isAdmin() &&
+            incoming().totalVotes == existing().totalVotes &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'shortDescription', 'description', 'organization', 'category',
               'electionTier', 'isFeatured', 'isImportant', 'importanceTag',
@@ -347,6 +347,7 @@ service cloud.firestore {
             existing().creatorUID == request.auth.uid &&
             !isTerminalElectionStatus(existing().status) &&
             existing().status != 'suspended' &&
+            incoming().totalVotes == existing().totalVotes &&
             incoming().status == existing().status &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'shortDescription', 'description', 'organization', 'category',
@@ -360,8 +361,23 @@ service cloud.firestore {
             existing().creatorUID == request.auth.uid &&
             !isTerminalElectionStatus(existing().status) &&
             existing().status != 'suspended' &&
+            incoming().totalVotes == existing().totalVotes &&
             incoming().status in ['draft', 'published', 'paused', 'closed', 'cancelled', 'archived'] &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Tier 3: Verified voter atomic +1 totalVotes increment paired with one-time receipt creation
+          (
+            isVerifiedIdentity() &&
+            existing().status in ['published', 'active'] &&
+            (
+              existing().visibility == 'public' ||
+              existing().creatorUID == request.auth.uid ||
+              isAdmin()
+            ) &&
+            incoming().totalVotes == existing().totalVotes + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalVotes', 'updatedAt']) &&
+            !exists(/databases/$(database)/documents/electionParticipation/$(electionId + '_' + request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/electionParticipation/$(electionId + '_' + request.auth.uid))
           )
         );
 
@@ -474,24 +490,71 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // ELECTION PARTICIPATION (Zero client writes — server transaction only)
-    // Never stores ballot choices!
+    // ELECTION PARTICIPATION (Deterministic one-time receipt per election + UID)
+    // Never stores ballot choices! Immutable once created.
     // =========================================================================
     match /electionParticipation/{participationId} {
       allow get: if isValidId(participationId) && isSignedIn() && (
-        existing().voterUID == request.auth.uid || isAdmin()
+        (
+          resource == null &&
+          participationId.size() > request.auth.uid.size() + 1 &&
+          participationId[participationId.size() - request.auth.uid.size() - 1 : participationId.size()] == '_' + request.auth.uid
+        ) ||
+        (resource != null && (existing().voterUID == request.auth.uid || isAdmin()))
       );
       allow list: if isSignedIn() && (
         existing().voterUID == request.auth.uid || isAdmin()
       );
-      allow create, update, delete: if false;
+      allow create: if isVerifiedIdentity() &&
+        isValidId(participationId) &&
+        incoming().keys().hasAll([
+          'electionId', 'voterUID', 'electionTitle', 'status', 'receiptRef', 'participatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'electionId', 'voterUID', 'electionTitle', 'status', 'receiptRef', 'participatedAt'
+        ]) &&
+        incoming().electionId is string && isValidId(incoming().electionId) &&
+        incoming().voterUID == request.auth.uid &&
+        participationId == incoming().electionId + '_' + request.auth.uid &&
+        incoming().electionTitle is string && incoming().electionTitle.size() >= 1 && incoming().electionTitle.size() <= 120 &&
+        incoming().status == 'submitted' &&
+        incoming().receiptRef is string && incoming().receiptRef.size() >= 4 && incoming().receiptRef.size() <= 40 &&
+        incoming().participatedAt == request.time &&
+        electionExists(incoming().electionId) &&
+        getElection(incoming().electionId).status in ['published', 'active'] &&
+        (
+          getElection(incoming().electionId).visibility == 'public' ||
+          getElection(incoming().electionId).creatorUID == request.auth.uid ||
+          isAdmin()
+        );
+      allow update, delete: if false;
     }
 
     // =========================================================================
-    // PROTECTED BALLOTS (Zero client reads or writes — server-only secret ballot)
+    // PROTECTED BALLOTS (Write-only anonymous ballot — zero client reads/edits/deletes)
+    // Never stores voterUID! Must be created atomically with participation receipt.
     // =========================================================================
     match /protectedBallots/{ballotId} {
-      allow read, write: if false;
+      allow read, update, delete: if false;
+      allow create: if isVerifiedIdentity() &&
+        isValidId(ballotId) &&
+        incoming().keys().hasAll(['electionId', 'candidateIds', 'submittedAt']) &&
+        incoming().keys().hasOnly(['electionId', 'candidateIds', 'submittedAt']) &&
+        incoming().electionId is string && isValidId(incoming().electionId) &&
+        incoming().candidateIds is list &&
+        incoming().candidateIds.size() >= 1 &&
+        incoming().candidateIds.size() <= 20 &&
+        incoming().submittedAt == request.time &&
+        electionExists(incoming().electionId) &&
+        getElection(incoming().electionId).status in ['published', 'active'] &&
+        (
+          getElection(incoming().electionId).visibility == 'public' ||
+          getElection(incoming().electionId).creatorUID == request.auth.uid ||
+          isAdmin()
+        ) &&
+        incoming().candidateIds.size() <= getElection(incoming().electionId).maxSelections &&
+        !exists(/databases/$(database)/documents/electionParticipation/$(incoming().electionId + '_' + request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/electionParticipation/$(incoming().electionId + '_' + request.auth.uid));
     }
 
     // =========================================================================
