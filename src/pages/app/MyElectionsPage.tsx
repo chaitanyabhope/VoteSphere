@@ -88,7 +88,7 @@ export const MyElectionsPage: React.FC = () => {
 
       <DemoBanner
         title="Demo Workspace Records"
-        description="Roles, dates, and participation indicators below come from local demo data. Election creation and editing arrive in Prompt 3."
+        description="Roles, dates, and participation indicators below come from local demo data. Create or manage elections in Creator Studio."
       />
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

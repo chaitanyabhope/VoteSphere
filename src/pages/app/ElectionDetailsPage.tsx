@@ -19,6 +19,7 @@ import {
 import { getElectionById } from '../../data/elections';
 import { getCandidatesForElection } from '../../data/candidates';
 import { useDemoWorkspace } from '../../contexts/DemoWorkspaceContext';
+import { usePrompt3 } from '../../contexts/Prompt3Context';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatReadableDate } from '../../utils/discovery';
 import { Card } from '../../components/common/Card';
@@ -26,12 +27,80 @@ import { Badge } from '../../components/common/Badge';
 import { StatusIndicator } from '../../components/common/StatusIndicator';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { EmptyState } from '../../components/feedback/EmptyState';
+import type { PlatformCandidate, PlatformElection } from '../../types/platform';
 
 export const ElectionDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { unlockedElectionIds } = useDemoWorkspace();
-  const election = id ? getElectionById(id) : undefined;
-  const candidates = election ? getCandidatesForElection(election.id) : [];
+  const { getElection: getP3Election, getCandidates: getP3Candidates } = usePrompt3();
+
+  const staticElection = id ? getElectionById(id) : undefined;
+  const p3Election = id ? getP3Election(id) : undefined;
+
+  const election: PlatformElection | undefined =
+    staticElection ??
+    (p3Election
+      ? {
+          id: p3Election.id,
+          title: p3Election.title,
+          organization: p3Election.organization,
+          category: p3Election.category,
+          status:
+            p3Election.status === 'Voting Closed' || p3Election.status === 'Results Published'
+              ? 'Completed'
+              : p3Election.status === 'Voting Open'
+              ? 'Active'
+              : 'Upcoming',
+          visibility: p3Election.accessType === 'Public' ? 'Public' : 'Private',
+          shortDescription: p3Election.purpose,
+          description: p3Election.description,
+          eligibility: p3Election.eligibilitySummary,
+          instructions: [
+            'This is a frontend demo election created in your current session.',
+            'Proceed to Open Demo Ballot to test the interactive voting walkthrough.',
+          ],
+          rules: [
+            `Ballot mode: ${p3Election.votingMode}`,
+            'Real voting verification will be enabled after backend integration in Prompt 4.',
+          ],
+          candidateIds: getP3Candidates(p3Election.id).map((c) => c.id),
+          participantCount: p3Election.participantCount,
+          startDate: p3Election.votingStart,
+          endDate: p3Election.votingEnd,
+          createdAt: p3Election.createdAt,
+          resultsPublished: p3Election.status === 'Results Published',
+          demoInvitationCode: p3Election.demoInvitationCode,
+          userRole: 'Creator',
+          timeline: [
+            { label: 'Created', date: p3Election.createdAt, completed: true, description: 'Created in local demo wizard.' },
+            { label: 'Registration started', date: p3Election.registrationStart, completed: p3Election.status !== 'Draft', description: 'Registration window.' },
+            { label: 'Voting started', date: p3Election.votingStart, completed: p3Election.status === 'Voting Open' || p3Election.status === 'Results Published', description: 'Scheduled voting start.' },
+            { label: 'Voting ends', date: p3Election.votingEnd, completed: p3Election.status === 'Voting Closed' || p3Election.status === 'Results Published', description: 'Scheduled voting close.' },
+          ],
+        }
+      : undefined);
+
+  const staticCandidates = staticElection ? getCandidatesForElection(staticElection.id) : [];
+  const p3Candidates = p3Election ? getP3Candidates(p3Election.id) : [];
+  const candidates: PlatformCandidate[] = p3Election
+    ? p3Candidates.map((c) => {
+        const matched = staticCandidates.find((sc) => sc.id === c.id);
+        return {
+          id: c.id,
+          electionId: c.electionId,
+          fullName: c.fullName,
+          position: c.position,
+          organization: c.organization,
+          avatarColor: c.avatarColor,
+          shortBio: c.shortBio,
+          biography: c.biography,
+          experience: matched?.experience ?? [],
+          vision: c.vision,
+          mission: c.mission,
+          priorities: c.manifesto ? c.manifesto.split('\n').filter(Boolean) : [],
+        };
+      })
+    : staticCandidates;
 
   useDocumentTitle(election ? election.title : 'Election Details');
 
@@ -328,8 +397,8 @@ export const ElectionDetailsPage: React.FC = () => {
                     <span>Access is restricted without an invitation</span>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    This private election requires a valid invitation code. For Prompt 2 testing,
-                    use demo code{' '}
+                    This private election requires a valid invitation code. For demo testing,
+                    use code{' '}
                     <code className="font-mono font-semibold text-[#0F172A] dark:text-white">
                       {election.demoInvitationCode}
                     </code>
@@ -397,15 +466,15 @@ export const ElectionDetailsPage: React.FC = () => {
                   </p>
                 </div>
                 <Link
-                  to={`/vote-placeholder/${election.id}`}
+                  to={`/vote/${election.id}`}
                   className="w-full inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium transition-colors"
                 >
                   <Vote className="h-4 w-4" aria-hidden="true" />
-                  <span>Proceed to Ballot Preview</span>
+                  <span>Open Demo Ballot</span>
                 </Link>
                 <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  No actual votes are cast in Prompt 2. Voting UI arrives in Prompt 3 and Firebase
-                  integration in Prompt 4.
+                  Opens the frontend voting demonstration. Real ballot submission and verification
+                  will be enabled after backend integration in Prompt 4.
                 </p>
               </div>
             )}

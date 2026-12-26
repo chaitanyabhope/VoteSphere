@@ -64,11 +64,49 @@ const InvitationPage = lazy(() =>
   import('../pages/app/InvitationPage').then((m) => ({ default: m.InvitationPage }))
 );
 
+// Prompt 3 Creator, Voting & Demo Admin routes
+const CreateElectionPage = lazy(() =>
+  import('../pages/creator/CreateElectionPage').then((m) => ({ default: m.CreateElectionPage }))
+);
+const CreatorDashboardPage = lazy(() =>
+  import('../pages/creator/CreatorDashboardPage').then((m) => ({ default: m.CreatorDashboardPage }))
+);
+const ManageElectionsPage = lazy(() =>
+  import('../pages/creator/ManageElectionsPage').then((m) => ({ default: m.ManageElectionsPage }))
+);
+const ManageCandidatesPage = lazy(() =>
+  import('../pages/creator/ManageCandidatesPage').then((m) => ({ default: m.ManageCandidatesPage }))
+);
+const ManageParticipantsPage = lazy(() =>
+  import('../pages/creator/ManageParticipantsPage').then((m) => ({ default: m.ManageParticipantsPage }))
+);
+const ElectionAnalyticsPage = lazy(() =>
+  import('../pages/creator/ElectionAnalyticsPage').then((m) => ({ default: m.ElectionAnalyticsPage }))
+);
+const ManageInvitationsPage = lazy(() =>
+  import('../pages/creator/ManageInvitationsPage').then((m) => ({ default: m.ManageInvitationsPage }))
+);
+const VotingInterfacePage = lazy(() =>
+  import('../pages/voting/VotingInterfacePage').then((m) => ({ default: m.VotingInterfacePage }))
+);
+const AdminOverviewPage = lazy(() =>
+  import('../pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('../pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminReportsPage = lazy(() =>
+  import('../pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('../pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
+);
+
 export const AppRoutes: React.FC = () => {
   return (
     <Suspense fallback={<PageSkeletonLoader />}>
       <Routes>
-        {/* User Application Layout (Prompt 2) */}
+        {/* User Application Layout (Prompts 2 & 3) */}
         <Route element={<UserAppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/explore" element={<ExplorePage />} />
@@ -82,6 +120,20 @@ export const AppRoutes: React.FC = () => {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/invitation" element={<InvitationPage />} />
+
+          {/* Prompt 3 Routes */}
+          <Route path="/create-election" element={<CreateElectionPage />} />
+          <Route path="/creator-dashboard" element={<CreatorDashboardPage />} />
+          <Route path="/manage-elections" element={<ManageElectionsPage />} />
+          <Route path="/manage-candidates/:electionId" element={<ManageCandidatesPage />} />
+          <Route path="/manage-participants/:electionId" element={<ManageParticipantsPage />} />
+          <Route path="/election-analytics/:electionId" element={<ElectionAnalyticsPage />} />
+          <Route path="/manage-invitations/:electionId" element={<ManageInvitationsPage />} />
+          <Route path="/vote/:electionId" element={<VotingInterfacePage />} />
+          <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
         </Route>
 
         {/* Public Landing & Informational Layout (Prompt 1 preserved) */}
@@ -132,8 +184,8 @@ export const AppRoutes: React.FC = () => {
               <StagePlaceholderPage
                 eyebrow="Help & Support"
                 title="Help & Support"
-                description="Support guides, organizer checklists, and contact channels will be expanded alongside election creation features in Prompt 3 and backend workflows in Prompt 4."
-                targetStage="Prompts 3–4"
+                description="Support guides, organizer checklists, and verified contact channels will be connected alongside backend workflows in Prompt 4."
+                targetStage="Prompt 4"
                 icon={<HelpCircle className="h-5 w-5" aria-hidden="true" />}
                 plannedItems={[
                   'Organizer setup guide',

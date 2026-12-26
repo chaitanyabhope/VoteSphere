@@ -6,13 +6,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  FolderKanban,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
+  PlusCircle,
   Settings,
+  Shield,
+  SlidersHorizontal,
   User,
   Vote,
   X,
@@ -38,7 +42,7 @@ const SIDEBAR_NAV: NavEntry[] = [
     label: 'Explore Elections',
     path: '/explore',
     icon: Compass,
-    matchPrefix: ['/election/', '/candidate/', '/vote-placeholder/'],
+    matchPrefix: ['/election/', '/candidate/', '/vote-placeholder/', '/vote/'],
   },
   { label: 'My Elections', path: '/my-elections', icon: ListChecks },
   { label: 'My Votes', path: '/my-votes', icon: Vote },
@@ -48,12 +52,38 @@ const SIDEBAR_NAV: NavEntry[] = [
   { label: 'Settings', path: '/settings', icon: Settings },
 ];
 
+const CREATOR_NAV: NavEntry[] = [
+  { label: 'Creator Dashboard', path: '/creator-dashboard', icon: SlidersHorizontal },
+  { label: 'Create Election', path: '/create-election', icon: PlusCircle },
+  {
+    label: 'Manage Elections',
+    path: '/manage-elections',
+    icon: FolderKanban,
+    matchPrefix: [
+      '/manage-candidates/',
+      '/manage-participants/',
+      '/manage-invitations/',
+      '/election-analytics/',
+    ],
+  },
+];
+
+const ADMIN_DEMO_NAV: NavEntry[] = [
+  {
+    label: 'Admin Console (Demo)',
+    path: '/admin',
+    icon: Shield,
+    matchPrefix: ['/admin/'],
+  },
+];
+
 function getHeaderTitle(pathname: string): string {
   if (pathname === '/dashboard') return 'Dashboard Overview';
   if (pathname === '/explore') return 'Discover Elections';
   if (pathname.startsWith('/election/')) return 'Election Details';
   if (pathname.startsWith('/candidate/')) return 'Candidate Profile';
   if (pathname.startsWith('/vote-placeholder/')) return 'Voting Preview';
+  if (pathname.startsWith('/vote/')) return 'Demo Voting Interface';
   if (pathname === '/my-elections') return 'My Elections';
   if (pathname === '/my-votes') return 'My Votes';
   if (pathname === '/results') return 'Election Results';
@@ -61,6 +91,17 @@ function getHeaderTitle(pathname: string): string {
   if (pathname === '/profile') return 'My Profile';
   if (pathname === '/settings') return 'Settings';
   if (pathname === '/invitation') return 'Invitation Access';
+  if (pathname === '/create-election') return 'Create Election Wizard';
+  if (pathname === '/creator-dashboard') return 'Creator Dashboard';
+  if (pathname === '/manage-elections') return 'Manage Elections';
+  if (pathname.startsWith('/manage-candidates/')) return 'Candidate Management';
+  if (pathname.startsWith('/manage-participants/')) return 'Participant Management';
+  if (pathname.startsWith('/manage-invitations/')) return 'Invitation Management';
+  if (pathname.startsWith('/election-analytics/')) return 'Election Analytics';
+  if (pathname === '/admin') return 'Admin Console (Demo)';
+  if (pathname === '/admin/users') return 'User Administration (Demo)';
+  if (pathname === '/admin/reports') return 'Reports & Moderation (Demo)';
+  if (pathname === '/admin/settings') return 'Platform Settings (Demo)';
   return 'VoteSphere Workspace';
 }
 
@@ -92,9 +133,14 @@ export const UserAppLayout: React.FC = () => {
     });
   };
 
-  const renderNavLinks = (isCollapsed: boolean) => (
-    <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
-      {SIDEBAR_NAV.map((item) => {
+  const renderGroup = (title: string, items: NavEntry[], isCollapsed: boolean) => (
+    <div className="space-y-0.5">
+      {!isCollapsed && (
+        <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          {title}
+        </p>
+      )}
+      {items.map((item) => {
         const Icon = item.icon;
         const active = isNavActive(item);
         return (
@@ -104,23 +150,23 @@ export const UserAppLayout: React.FC = () => {
             aria-current={active ? 'page' : undefined}
             title={isCollapsed ? item.label : undefined}
             className={cn(
-              'group relative flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
-              isCollapsed ? 'h-10 w-10 mx-auto justify-center' : 'h-10 px-3',
+              'group relative flex items-center gap-2.5 rounded-lg text-[13px] font-medium transition-colors',
+              isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3',
               active
                 ? 'bg-[#4338CA]/10 text-[#4338CA] dark:bg-[#4F46E5]/20 dark:text-[#22D3EE]'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1A243B] hover:text-[#0F172A] dark:hover:text-white'
             )}
           >
-            <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
             {!isCollapsed && <span className="truncate">{item.label}</span>}
             {item.showUnread && unreadCount > 0 && (
               <span
                 aria-label={`${unreadCount} unread notifications`}
                 className={cn(
-                  'inline-flex items-center justify-center rounded-md bg-[#4338CA] dark:bg-[#7C3AED] text-white text-[11px] font-semibold tabular-nums',
+                  'inline-flex items-center justify-center rounded-md bg-[#4338CA] dark:bg-[#7C3AED] text-white text-[10px] font-semibold tabular-nums',
                   isCollapsed
                     ? 'absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1'
-                    : 'ml-auto h-5 min-w-5 px-1.5'
+                    : 'ml-auto h-4.5 min-w-4.5 px-1.5'
                 )}
               >
                 {unreadCount}
@@ -129,27 +175,39 @@ export const UserAppLayout: React.FC = () => {
           </Link>
         );
       })}
+    </div>
+  );
+
+  const renderNavLinks = (isCollapsed: boolean) => (
+    <nav aria-label="Workspace navigation" className="flex flex-col gap-3">
+      {renderGroup('Participant', SIDEBAR_NAV, isCollapsed)}
+      <div className="border-t border-slate-100 dark:border-[#1E2942] pt-2.5">
+        {renderGroup('Creator Studio', CREATOR_NAV, isCollapsed)}
+      </div>
+      <div className="border-t border-slate-100 dark:border-[#1E2942] pt-2.5">
+        {renderGroup('Demo Preview', ADMIN_DEMO_NAV, isCollapsed)}
+      </div>
     </nav>
   );
 
   const renderBottomControls = (isCollapsed: boolean) => (
-    <div className="border-t border-slate-200/85 dark:border-[#25304B] pt-3 space-y-2">
+    <div className="border-t border-slate-200/85 dark:border-[#25304B] pt-2.5 space-y-1.5">
       <Link
         to="/help"
         title={isCollapsed ? 'Help & Support' : undefined}
         className={cn(
-          'flex items-center gap-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1A243B] hover:text-[#0F172A] dark:hover:text-white transition-colors',
-          isCollapsed ? 'h-10 w-10 mx-auto justify-center' : 'h-9 px-3'
+          'flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1A243B] hover:text-[#0F172A] dark:hover:text-white transition-colors',
+          isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
         )}
       >
-        <HelpCircle className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        <HelpCircle className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
         {!isCollapsed && <span className="truncate">Help &amp; Support</span>}
       </Link>
 
       <div className={cn('flex', isCollapsed ? 'justify-center' : 'px-1')}>
         <ThemeToggle
           showLabel={!isCollapsed}
-          className={cn(!isCollapsed && 'w-full justify-start')}
+          className={cn(!isCollapsed && 'w-full justify-start h-8.5 text-[13px]')}
         />
       </div>
 
@@ -157,7 +215,7 @@ export const UserAppLayout: React.FC = () => {
         to="/profile"
         title={isCollapsed ? user.fullName : undefined}
         className={cn(
-          'flex items-center gap-2.5 rounded-lg border border-slate-200/80 dark:border-[#25304B] bg-[#F4F6FB]/70 dark:bg-[#141B2D] p-2 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors',
+          'flex items-center gap-2.5 rounded-lg border border-slate-200/80 dark:border-[#25304B] bg-[#F4F6FB]/70 dark:bg-[#141B2D] p-1.5 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors',
           isCollapsed && 'justify-center p-1.5'
         )}
       >
@@ -179,11 +237,11 @@ export const UserAppLayout: React.FC = () => {
         onClick={handleLogoutPlaceholder}
         title={isCollapsed ? 'Logout (Placeholder)' : undefined}
         className={cn(
-          'w-full flex items-center gap-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
-          isCollapsed ? 'h-10 w-10 mx-auto justify-center' : 'h-9 px-3'
+          'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
+          isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
         )}
       >
-        <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        <LogOut className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
         {!isCollapsed && <span className="truncate">Logout (Placeholder)</span>}
       </button>
     </div>
@@ -240,11 +298,11 @@ export const UserAppLayout: React.FC = () => {
           </div>
         )}
 
-        <div className={cn('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}>
+        <div className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-3')}>
           {renderNavLinks(collapsed)}
         </div>
 
-        <div className={cn('pb-4', collapsed ? 'px-2' : 'px-3')}>
+        <div className={cn('pb-3', collapsed ? 'px-2' : 'px-3')}>
           {renderBottomControls(collapsed)}
         </div>
       </aside>
