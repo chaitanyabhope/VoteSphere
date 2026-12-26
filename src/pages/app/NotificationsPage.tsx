@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   BarChart3,
   Bell,
   Check,
@@ -10,8 +11,15 @@ import {
   Trash2,
   Vote,
 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { useDemoWorkspace } from '../../contexts/DemoWorkspaceContext';
 import { useToast } from '../../contexts/ToastContext';
+import {
+  deleteNotification as deleteRemoteNotification,
+  listMyNotifications,
+  markNotificationRead as markRemoteNotificationRead,
+} from '../../services/notificationService';
+import type { NotificationDoc } from '../../types/firebase';
 import type { NotificationCategory } from '../../types/platform';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Tabs } from '../../components/common/Tabs';
@@ -30,17 +38,101 @@ const categoryIcons: Record<NotificationCategory, React.FC<{ className?: string 
   System: Settings,
 };
 
+function mapRemoteCategory(cat: NotificationDoc['category']): NotificationCategory {
+  switch (cat) {
+    case 'election':
+      return 'Elections';
+    case 'invitation':
+      return 'Invitations';
+    case 'result':
+      return 'Results';
+    default:
+      return 'System';
+  }
+}
+
 export const NotificationsPage: React.FC = () => {
   useDocumentTitle('Notifications');
+  const { firebaseUser, isAuthenticated, isDemoMode, authReady } = useAuth();
+  const useLive = isAuthenticated && !isDemoMode && Boolean(firebaseUser);
   const {
-    notifications,
-    unreadCount,
-    markNotificationRead,
-    markAllNotificationsRead,
-    deleteNotification,
+    notifications: demoNotifications,
+    unreadCount: demoUnreadCount,
+    markNotificationRead: markDemoRead,
+    markAllNotificationsRead: markAllDemoRead,
+    deleteNotification: deleteDemoNotif,
   } = useDemoWorkspace();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<FilterTab>('All');
+  const [liveItems, setLiveItems] = useState<NotificationDoc[]>([]);
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authReady || !useLive || !firebaseUser) return;
+    let active = true;
+    setLiveError(null);
+    listMyNotifications(firebaseUser.uid)
+      .then((rows) => {
+        if (active) setLiveItems(rows);
+      })
+      .catch((err) => {
+        if (active) {
+          setLiveError(err instanceof Error ? err.message : 'Unable to load notifications.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady, useLive, firebaseUser]);
+
+  const notifications = useMemo(() => {
+    if (!useLive) return demoNotifications;
+    return liveItems.map((n) => ({
+      id: n.id,
+      title: n.title,
+      message: n.message,
+      category: mapRemoteCategory(n.category),
+      read: n.read,
+      timestamp: typeof n.createdAt === 'string' ? n.createdAt : 'Recent',
+      relatedElectionId: undefined as string | undefined,
+    }));
+  }, [useLive, demoNotifications, liveItems]);
+
+  const unreadCount = useLive ? notifications.filter((n) => !n.read).length : demoUnreadCount;
+
+  const markNotificationRead = async (id: string) => {
+    if (!useLive) {
+      markDemoRead(id);
+      return;
+    }
+    try {
+      await markRemoteNotificationRead(id, true);
+      setLiveItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    } catch (err) {
+      showToast({
+        title: 'Could not update notification',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        type: 'error',
+      });
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    if (!useLive) {
+      deleteDemoNotif(id);
+      return;
+    }
+    try {
+      await deleteRemoteNotification(id);
+      setLiveItems((prev) => prev.filter((n) => n.id !== id));
+    } catch (err) {
+      showToast({
+        title: 'Could not delete notification',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        type: 'error',
+      });
+    }
+  };
 
   const tabOptions = useMemo(
     () => [
@@ -77,13 +169,32 @@ export const NotificationsPage: React.FC = () => {
     [notifications, activeTab]
   );
 
-  const handleMarkAllRead = () => {
-    markAllNotificationsRead();
-    showToast({
-      title: 'All notifications marked as read',
-      description: 'Updated in local frontend state for this session.',
-      type: 'success',
-    });
+  const handleMarkAllRead = async () => {
+    if (!useLive) {
+      markAllDemoRead();
+      showToast({
+        title: 'All notifications marked as read',
+        description: 'Updated in local frontend state for this session.',
+        type: 'success',
+      });
+      return;
+    }
+    const unread = liveItems.filter((n) => !n.read);
+    try {
+      await Promise.all(unread.map((n) => markRemoteNotificationRead(n.id, true)));
+      setLiveItems((prev) => prev.map((n) => ({ ...n, read: true })));
+      showToast({
+        title: 'All notifications marked as read',
+        description: 'Synced with Cloud Firestore.',
+        type: 'success',
+      });
+    } catch (err) {
+      showToast({
+        title: 'Could not mark all read',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        type: 'error',
+      });
+    }
   };
 
   return (
@@ -114,10 +225,22 @@ export const NotificationsPage: React.FC = () => {
         </Button>
       </section>
 
-      <DemoBanner
-        title="Local Notification Center"
-        description="Read states and deletions update immediately in React state only. Reloading the page resets the sample notifications."
-      />
+      {!useLive && (
+        <DemoBanner
+          title="Local Notification Center"
+          description="Read states and deletions update immediately in React state only. Sign in to view your real Firestore notifications."
+        />
+      )}
+
+      {liveError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-200"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{liveError}</span>
+        </div>
+      )}
 
       <Tabs
         options={tabOptions}

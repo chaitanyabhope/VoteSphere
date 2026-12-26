@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePrompt3 } from '../../contexts/Prompt3Context';
+import { submitVote } from '../../services/votingService';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatReadableDate } from '../../utils/discovery';
 import { VotingCandidateCard } from '../../components/voting/VotingCandidateCard';
@@ -27,7 +29,9 @@ type VotingStep = 'select' | 'review' | 'confirmed';
 export const VotingInterfacePage: React.FC = () => {
   const { electionId = '' } = useParams<{ electionId: string }>();
   const navigate = useNavigate();
+  const { isAuthenticated, isDemoMode } = useAuth();
   const { getElection, getCandidates, recordDemoParticipationOnly } = usePrompt3();
+  const useLive = isAuthenticated && !isDemoMode;
 
   const election = getElection(electionId);
   const baseCandidates = getCandidates(electionId);
@@ -76,6 +80,9 @@ export const VotingInterfacePage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [abstained, setAbstained] = useState(false);
   const [profileCandidate, setProfileCandidate] = useState<ManagedCandidate | null>(null);
+  const [submittingLive, setSubmittingLive] = useState(false);
+  const [liveSubmitError, setLiveSubmitError] = useState<string | null>(null);
+  const [receiptRef, setReceiptRef] = useState<string | null>(null);
 
   if (!election) {
     return (
@@ -126,7 +133,31 @@ export const VotingInterfacePage: React.FC = () => {
   const canProceedToReview = abstained || selectedIds.length > 0;
   const selectedCandidates = candidates.filter((c) => selectedIds.includes(c.id));
 
-  const handleConfirmDemo = () => {
+  const handleConfirmVote = async () => {
+    setLiveSubmitError(null);
+    if (useLive) {
+      if (selectedIds.length === 0) {
+        setLiveSubmitError('Select at least one candidate to submit a live ballot via Cloud Functions.');
+        return;
+      }
+      setSubmittingLive(true);
+      try {
+        const res = await submitVote(election.id, selectedIds);
+        setReceiptRef(res.receiptRef);
+        setSelectedIds([]);
+        setAbstained(false);
+        setStep('confirmed');
+      } catch (err) {
+        // NEVER silently fall back to fake success if Firebase/Functions rejects the vote.
+        setLiveSubmitError(
+          err instanceof Error ? err.message : 'Unable to submit your ballot to the backend.'
+        );
+      } finally {
+        setSubmittingLive(false);
+      }
+      return;
+    }
+
     // Privacy invariant: record only that the demo flow finished — NEVER pass selected candidate IDs.
     recordDemoParticipationOnly(election.id);
     setSelectedIds([]);
@@ -330,9 +361,19 @@ export const VotingInterfacePage: React.FC = () => {
             )}
           </div>
 
+          {liveSubmitError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-200"
+            >
+              {liveSubmitError}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <Button
               variant="outline"
+              disabled={submittingLive}
               leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
               onClick={() => setStep('select')}
             >
@@ -341,10 +382,11 @@ export const VotingInterfacePage: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
+              isLoading={submittingLive}
               leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
-              onClick={handleConfirmDemo}
+              onClick={handleConfirmVote}
             >
-              Confirm Demo Selection
+              {useLive ? 'Submit Official Ballot' : 'Confirm Demo Selection'}
             </Button>
           </div>
         </Card>
@@ -357,17 +399,19 @@ export const VotingInterfacePage: React.FC = () => {
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <div className="space-y-2 max-w-xl mx-auto">
-            <Badge variant="success">Demo Walkthrough Complete</Badge>
+            <Badge variant="success">
+              {receiptRef ? 'Ballot Recorded on Server' : 'Demo Walkthrough Complete'}
+            </Badge>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white">
-              Demo Selection Confirmed
+              {receiptRef ? 'Participation Recorded' : 'Demo Selection Confirmed'}
             </h2>
             <p className="text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              This is a frontend demonstration. Real voting and secure ballot submission will be
-              enabled after backend integration.
+              {receiptRef
+                ? `Your participation receipt (${receiptRef}) has been stored separately from the ballot. Your individual choice is never shown in My Votes.`
+                : 'This was a demo walkthrough. Sign in and deploy the Cloud Functions package to enable server-verified ballot submission.'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
-              Your temporary selection has been cleared from memory and is not saved in My Votes or
-              localStorage.
+              Your temporary selection has been cleared from memory.
             </p>
           </div>
 

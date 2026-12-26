@@ -1,64 +1,65 @@
 import type { ServiceResult, User } from '../../types';
-import { isFirebaseConfigured } from '../firebase/config';
+import {
+  clearRecaptcha,
+  confirmPhoneOtp,
+  getOrCreateRecaptcha,
+  requestPhoneOtp as requestFirebasePhoneOtp,
+  resetPendingConfirmation,
+  signInWithGooglePopup,
+  signOutUser,
+} from '../authService';
 
-/**
- * Auth Service Boundary (Part 1 Preparation)
- *
- * Planned future implementation: Firebase Phone Authentication (Mobile OTP)
- * with server-verified claims for administrative roles.
- *
- * Never simulate successful authentication or store fake session tokens in localStorage.
- */
+export {
+  clearRecaptcha,
+  getOrCreateRecaptcha,
+  resetPendingConfirmation,
+  signInWithGooglePopup,
+  signOutUser,
+};
 
-export interface RequestOtpPayload {
+export async function requestPhoneOtp(payload: {
   phoneNumber: string;
   displayName?: string;
   mode: 'login' | 'register';
+}): Promise<ServiceResult<{ phoneNumber: string }>> {
+  try {
+    const res = await requestFirebasePhoneOtp(payload.phoneNumber);
+    return { ok: true, data: res };
+  } catch (err) {
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      error: err instanceof Error ? err.message : 'Unable to send OTP.',
+    };
+  }
 }
 
-export interface VerifyOtpPayload {
+export async function verifyPhoneOtp(payload: {
   phoneNumber: string;
-  otpCode: string;
-}
-
-export async function requestPhoneOtp(_payload: RequestOtpPayload): Promise<ServiceResult<{ sent: boolean }>> {
-  if (!isFirebaseConfigured()) {
+  otpCode?: string;
+  code?: string;
+}): Promise<ServiceResult<User>> {
+  try {
+    const fbUser = await confirmPhoneOtp(payload.otpCode ?? payload.code ?? '');
+    return {
+      ok: true,
+      data: {
+        uid: fbUser.uid,
+        displayName: fbUser.displayName || 'VoteSphere Voter',
+        phoneNumber: fbUser.phoneNumber || payload.phoneNumber,
+        email: fbUser.email || undefined,
+        photoURL: fbUser.photoURL || undefined,
+        role: 'voter',
+        accountStatus: 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    };
+  } catch (err) {
     return {
       ok: false,
-      code: 'NOT_CONFIGURED',
-      error:
-        'Mobile OTP delivery is not connected yet. Firebase Phone Authentication will be integrated in Part 2.',
+      code: 'VALIDATION_ERROR',
+      error: err instanceof Error ? err.message : 'OTP verification failed.',
     };
   }
-
-  return {
-    ok: false,
-    code: 'NOT_CONFIGURED',
-    error: 'Phone OTP integration handler is reserved for Part 2.',
-  };
-}
-
-export async function verifyPhoneOtp(_payload: VerifyOtpPayload): Promise<ServiceResult<User>> {
-  if (!isFirebaseConfigured()) {
-    return {
-      ok: false,
-      code: 'NOT_CONFIGURED',
-      error:
-        'OTP verification cannot complete until Firebase Authentication is connected. No session has been created.',
-    };
-  }
-
-  return {
-    ok: false,
-    code: 'NOT_CONFIGURED',
-    error: 'OTP verification handler is reserved for Part 2.',
-  };
-}
-
-export async function signOutCurrentUser(): Promise<ServiceResult<void>> {
-  return {
-    ok: false,
-    code: 'UNAUTHENTICATED',
-    error: 'No live Firebase session is active in Part 1 preview mode.',
-  };
 }

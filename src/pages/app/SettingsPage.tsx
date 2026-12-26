@@ -1,8 +1,11 @@
 import React from 'react';
 import { Bell, Globe, Lock, Palette, Shield, UserCog } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { useDemoWorkspace } from '../../contexts/DemoWorkspaceContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
+import { updateUserProfile as saveRemoteUserProfile } from '../../services/userService';
+import type { PreferredLanguage } from '../../types/firebase';
 import type { PlatformLanguage } from '../../types/platform';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Card } from '../../components/common/Card';
@@ -10,6 +13,12 @@ import { DemoBanner } from '../../components/common/DemoBanner';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { Select } from '../../components/forms/Select';
 import { cn } from '../../utils/cn';
+
+const LANG_TO_CODE: Record<PlatformLanguage, PreferredLanguage> = {
+  English: 'en',
+  Hindi: 'hi',
+  Marathi: 'mr',
+};
 
 interface ToggleRowProps {
   id: string;
@@ -52,17 +61,56 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ id, label, description, checked, 
 
 export const SettingsPage: React.FC = () => {
   useDocumentTitle('Settings');
+  const { firebaseUser, profile, isAuthenticated, isDemoMode, refreshProfile } = useAuth();
   const { settings, updateSettings, user } = useDemoWorkspace();
   const { theme } = useTheme();
   const { showToast } = useToast();
 
-  const handleLanguageChange = (nextLang: PlatformLanguage) => {
+  const useLive = isAuthenticated && !isDemoMode && Boolean(firebaseUser);
+
+  const handleLanguageChange = async (nextLang: PlatformLanguage) => {
     updateSettings('language', nextLang);
+    if (useLive && firebaseUser) {
+      try {
+        await saveRemoteUserProfile(firebaseUser.uid, {
+          preferredLanguage: LANG_TO_CODE[nextLang] ?? 'en',
+        });
+        await refreshProfile();
+        showToast({
+          title: `Language preference saved (${nextLang})`,
+          description: 'Stored in your VoteSphere Firestore profile.',
+          type: 'success',
+        });
+      } catch (err) {
+        showToast({
+          title: 'Could not save preference',
+          description: err instanceof Error ? err.message : 'Please try again.',
+          type: 'error',
+        });
+      }
+      return;
+    }
     showToast({
-      title: `Language set to ${nextLang} (UI placeholder)`,
-      description: 'Full multi-language translations are scheduled for a later update.',
+      title: `Language set to ${nextLang} (Demo)`,
+      description: 'Sign in to save preferences to your Firestore account.',
       type: 'info',
     });
+  };
+
+  const handleEmailAlertToggle = async (val: boolean) => {
+    updateSettings('emailAlerts', val);
+    if (useLive && firebaseUser) {
+      try {
+        await saveRemoteUserProfile(firebaseUser.uid, { emailNotifications: val });
+        await refreshProfile();
+      } catch (err) {
+        showToast({
+          title: 'Could not update email alerts',
+          description: err instanceof Error ? err.message : 'Please try again.',
+          type: 'error',
+        });
+      }
+    }
   };
 
   return (
@@ -73,14 +121,18 @@ export const SettingsPage: React.FC = () => {
           Settings
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-          Customize workspace appearance, language placeholders, and sample notification controls.
+          {useLive
+            ? 'Manage appearance, language, and notification preferences synced with your account.'
+            : 'Customize workspace appearance, language placeholders, and sample notification controls.'}
         </p>
       </section>
 
-      <DemoBanner
-        title="Frontend Preferences Only"
-        description="Light/dark theme is saved in browser localStorage. All other toggles apply to local demo React state and reset on reload."
-      />
+      {!useLive && (
+        <DemoBanner
+          title="Demo Preferences Mode"
+          description="Light/dark theme is saved in browser localStorage. Sign in to sync language and email notification preferences to Firestore."
+        />
+      )}
 
       {/* Account Preferences */}
       <Card padding="lg" className="space-y-4">
@@ -101,13 +153,15 @@ export const SettingsPage: React.FC = () => {
           <ToggleRow
             id="pref-compact-cards"
             label="Compact election density"
-            description="Reserved layout preference for future workspace density customization."
+            description="Reserved layout preference for workspace density customization."
             checked={settings.compactCards}
             onChange={(val) => updateSettings('compactCards', val)}
           />
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Signed-in preview account: <span className="font-medium">{user.fullName}</span> ({user.id})
+          Active account:{' '}
+          <span className="font-medium">{useLive ? profile?.fullName || firebaseUser?.email || firebaseUser?.phoneNumber : user.fullName}</span>{' '}
+          ({useLive ? firebaseUser?.uid : user.id})
         </p>
       </Card>
 
@@ -159,10 +213,10 @@ export const SettingsPage: React.FC = () => {
         <div className="divide-y divide-slate-100 dark:divide-[#25304B]">
           <ToggleRow
             id="notif-email"
-            label="Email alerts (placeholder)"
+            label="Email alerts"
             description="Receive summaries when new community elections match your categories."
             checked={settings.emailAlerts}
-            onChange={(val) => updateSettings('emailAlerts', val)}
+            onChange={handleEmailAlertToggle}
           />
           <ToggleRow
             id="notif-reminders"
@@ -208,8 +262,8 @@ export const SettingsPage: React.FC = () => {
           </div>
           <ToggleRow
             id="sec-2fa-placeholder"
-            label="Two-factor authentication (planned)"
-            description="Firebase Phone OTP and server-enforced access rules will be enabled in Prompt 4."
+            label="Phone OTP verification"
+            description="Uses Firebase Authentication with reCAPTCHA protection. Enable the Phone provider in Firebase Console for SMS delivery."
             checked={settings.twoFactorPlaceholder}
             onChange={(val) => updateSettings('twoFactorPlaceholder', val)}
           />

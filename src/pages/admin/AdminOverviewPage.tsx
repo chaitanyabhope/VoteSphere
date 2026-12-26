@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -13,8 +13,10 @@ import {
   Vote,
 } from 'lucide-react';
 import { ADMIN_PLATFORM_ACTIVITY } from '../../data/admin';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePrompt3 } from '../../contexts/Prompt3Context';
 import { useToast } from '../../contexts/ToastContext';
+import { adminListAllElections, adminListReports, adminListUsers } from '../../services/adminService';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminSectionNav } from '../../components/admin/AdminSectionNav';
 import { Card } from '../../components/common/Card';
@@ -39,9 +41,48 @@ const FILTER_OPTIONS: Array<'All' | ElectionLifecycleFull> = [
 ];
 
 export const AdminOverviewPage: React.FC = () => {
-  useDocumentTitle('Admin Console (Demo)');
+  useDocumentTitle('Admin Console');
+  const { isAuthenticated, isSuperAdmin, isDemoMode } = useAuth();
   const { elections, adminUsers, adminReports, approveElection, setElectionStatus } = usePrompt3();
   const { showToast } = useToast();
+
+  const useLive = isAuthenticated && !isDemoMode && isSuperAdmin;
+  const [liveCounts, setLiveCounts] = useState<{
+    users: number;
+    elections: number;
+    active: number;
+    completed: number;
+    pendingReports: number;
+  } | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!useLive) {
+      setLiveCounts(null);
+      setLiveError(null);
+      return;
+    }
+    let active = true;
+    Promise.all([adminListUsers(100), adminListAllElections(100), adminListReports(100)])
+      .then(([users, allElections, reports]) => {
+        if (!active) return;
+        setLiveCounts({
+          users: users.length,
+          elections: allElections.length,
+          active: allElections.filter((e) => e.status === 'active' || e.status === 'published').length,
+          completed: allElections.filter((e) => e.status === 'closed' || e.status === 'archived').length,
+          pendingReports: reports.filter((r) => r.status === 'open' || r.status === 'reviewing').length,
+        });
+      })
+      .catch((err) => {
+        if (active) {
+          setLiveError(err instanceof Error ? err.message : 'Unable to load live admin metrics.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [useLive]);
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ElectionLifecycleFull>('All');
@@ -51,6 +92,15 @@ export const AdminOverviewPage: React.FC = () => {
   } | null>(null);
 
   const metrics = useMemo(() => {
+    if (useLive && liveCounts) {
+      return {
+        totalUsers: liveCounts.users,
+        totalElections: liveCounts.elections,
+        active: liveCounts.active,
+        completed: liveCounts.completed,
+        pendingReports: liveCounts.pendingReports,
+      };
+    }
     const active = elections.filter(
       (e) => e.status === 'Voting Open' || e.status === 'Registration Open'
     ).length;
@@ -67,7 +117,7 @@ export const AdminOverviewPage: React.FC = () => {
       completed,
       pendingReports,
     };
-  }, [elections, adminUsers, adminReports]);
+  }, [useLive, liveCounts, elections, adminUsers, adminReports]);
 
   const filteredElections = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -112,7 +162,7 @@ export const AdminOverviewPage: React.FC = () => {
     <div className="space-y-6">
       <section className="space-y-1.5">
         <p className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE]">
-          Platform Administration (Demo)
+          {useLive ? 'Super Admin Console (Live Firestore)' : 'Platform Administration (Demo)'}
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
           Admin Dashboard
@@ -121,6 +171,18 @@ export const AdminOverviewPage: React.FC = () => {
           Review platform activity, election approvals, moderation notices, and workspace settings.
         </p>
       </section>
+
+      {isAuthenticated && !isDemoMode && !isSuperAdmin && (
+        <div className="rounded-lg border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
+          Your signed-in account does not hold Super Admin privileges. Server-side Firestore rules block admin queries unless your UID is registered in the <code>admins</code> collection. Showing demo preview metrics below.
+        </div>
+      )}
+
+      {liveError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-200">
+          {liveError}
+        </div>
+      )}
 
       <AdminSectionNav />
 

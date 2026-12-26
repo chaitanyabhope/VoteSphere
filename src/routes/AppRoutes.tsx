@@ -1,10 +1,24 @@
 import React, { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { HelpCircle, LogIn, UserPlus } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { UserAppLayout } from '../layouts/UserAppLayout';
 import { PageSkeletonLoader } from '../components/feedback/SkeletonLoader';
 import { LandingPage } from '../pages/landing/LandingPage';
+
+// Real Firebase Authentication pages (Prompt 4)
+const LoginPage = lazy(() =>
+  import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const VerifyOtpPage = lazy(() =>
+  import('../pages/auth/VerifyOtpPage').then((m) => ({ default: m.VerifyOtpPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
 
 // Public Prompt 1 routes
 const HowItWorksPage = lazy(() =>
@@ -142,42 +156,10 @@ export const AppRoutes: React.FC = () => {
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route
-            path="/login"
-            element={
-              <StagePlaceholderPage
-                eyebrow="Authentication"
-                title="Sign in to VoteSphere"
-                description="User sign-in is intentionally disabled in Prompt 2. You can explore the full demo workspace now, while Firebase Authentication and Phone OTP arrive in Prompt 4."
-                targetStage="Prompt 4"
-                icon={<LogIn className="h-5 w-5" aria-hidden="true" />}
-                plannedItems={[
-                  'Firebase Authentication integration',
-                  'Mobile Phone OTP sign-in',
-                  'Protected server-verified sessions',
-                  'No fake local login flows',
-                ]}
-              />
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <StagePlaceholderPage
-                eyebrow="Account Setup"
-                title="Create a VoteSphere Account"
-                description="Account registration will connect to Firebase Authentication and Cloud Firestore in Prompt 4. Preview the interactive user dashboard and election directory today using demo data."
-                targetStage="Prompt 4"
-                icon={<UserPlus className="h-5 w-5" aria-hidden="true" />}
-                plannedItems={[
-                  'Guided participant onboarding',
-                  'Phone OTP identity verification',
-                  'User profile & preferences storage',
-                  'Privacy-conscious data collection',
-                ]}
-              />
-            }
-          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-otp" element={<VerifyOtpPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route
             path="/help"
             element={

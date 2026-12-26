@@ -1,25 +1,39 @@
-import type { ServiceResult, Vote } from '../../types';
+import type { ServiceResult } from '../../types';
+import {
+  getElectionResults,
+  getMyParticipationForElection,
+  listMyParticipation,
+  submitVote,
+  type SubmitVoteResult,
+} from '../votingService';
 
-/**
- * Voting Service Boundary (Part 1 Preparation)
- *
- * Security rules for future phases:
- * - Never store actual vote selections in localStorage.
- * - Never allow clients to directly edit vote counts.
- * - Enforce one eligible vote per voter and ballot secrecy server-side via Cloud Functions.
- */
+export {
+  getElectionResults,
+  getMyParticipationForElection,
+  listMyParticipation,
+  submitVote,
+  type SubmitVoteResult,
+};
 
-export interface CastBallotRequest {
+export async function submitBallot(payload: {
   electionId: string;
   selectionIds: string[];
-  accessKey?: string;
-}
-
-export async function submitBallot(_request: CastBallotRequest): Promise<ServiceResult<Vote>> {
-  return {
-    ok: false,
-    code: 'NOT_CONFIGURED',
-    error:
-      'Secure ballot submission is not active in Part 1. Server-side eligibility verification and ballot recording will be added with Firebase Cloud Functions.',
-  };
+}): Promise<ServiceResult<SubmitVoteResult>> {
+  if (!payload.selectionIds.length) {
+    return {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      error: 'Select at least one candidate before submitting a ballot.',
+    };
+  }
+  try {
+    const res = await submitVote(payload.electionId, payload.selectionIds);
+    return { ok: true, data: res };
+  } catch (err) {
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      error: err instanceof Error ? err.message : 'Unable to submit ballot.',
+    };
+  }
 }

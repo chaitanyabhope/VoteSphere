@@ -19,8 +19,11 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { PLATFORM_CATEGORIES } from '../../data/elections';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePrompt3 } from '../../contexts/Prompt3Context';
 import { useToast } from '../../contexts/ToastContext';
+import { createElection as createRemoteElection } from '../../services/electionService';
+import type { ElectionCategory } from '../../types/firebase';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   generateDemoInvitationCode,
@@ -89,6 +92,8 @@ export const CreateElectionPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
+  const { firebaseUser, profile, isAuthenticated, isDemoMode } = useAuth();
+  const useLive = isAuthenticated && !isDemoMode && Boolean(firebaseUser);
   const { getElection, createElectionFromDraft, updateElectionDetails } = usePrompt3();
   const { showToast } = useToast();
 
@@ -212,7 +217,26 @@ export const CreateElectionPage: React.FC = () => {
     setStep((prev) => Math.max(1, prev - 1));
   };
 
-  const handleFinalize = (asDraft: boolean) => {
+  const mapCategory = (cat: PlatformCategory): ElectionCategory => {
+    switch (cat) {
+      case 'College':
+      case 'University':
+        return 'campus';
+      case 'Company':
+      case 'Organization':
+        return 'workplace';
+      case 'Community':
+      case 'Housing Society':
+      case 'Public Poll':
+        return 'community';
+      case 'Club':
+        return 'association';
+      default:
+        return 'other';
+    }
+  };
+
+  const handleFinalize = async (asDraft: boolean) => {
     for (let s = 1; s <= 5; s += 1) {
       const check = validateWizardStep(s, draft);
       if (Object.keys(check).length > 0) {
@@ -225,6 +249,52 @@ export const CreateElectionPage: React.FC = () => {
         });
         return;
       }
+    }
+
+    if (useLive && !editingElection) {
+      try {
+        const createdRemote = await createRemoteElection(
+          {
+            title: draft.title.trim(),
+            shortDescription: draft.purpose.trim(),
+            description: draft.description.trim(),
+            organization: draft.organization.trim(),
+            category: mapCategory(draft.category),
+            visibility:
+              draft.accessType === 'Public'
+                ? 'public'
+                : draft.accessType === 'Private'
+                  ? 'private'
+                  : 'invite_only',
+            resultsVisibility:
+              draft.resultsOption === 'scheduled-date'
+                ? 'after_close'
+                : 'after_close',
+            selectionMode: draft.votingMode === 'multiple-choice' ? 'multiple' : 'single',
+            maxSelections: draft.votingMode === 'multiple-choice' ? draft.maxSelections : 1,
+            rules: draft.eligibilityDescription.trim(),
+            startAt: draft.votingStart,
+            endAt: draft.votingEnd,
+            status: asDraft ? 'draft' : 'published',
+          },
+          profile?.fullName || firebaseUser?.displayName || 'Organizer'
+        );
+        setPublishedRecordId(createdRemote.id);
+        setPublishedAsDraft(asDraft);
+        showToast({
+          title: asDraft ? 'Draft saved to Firestore' : 'Election published to Firestore',
+          description: `"${createdRemote.title}" was created in Cloud Firestore.`,
+          type: 'success',
+        });
+      } catch (err) {
+        // Never silently fall back to local demo state when a real Firebase write fails.
+        showToast({
+          title: 'Could not save election to Firebase',
+          description: err instanceof Error ? err.message : 'Please try again.',
+          type: 'error',
+        });
+      }
+      return;
     }
 
     if (editingElection) {
@@ -268,7 +338,7 @@ export const CreateElectionPage: React.FC = () => {
     setPublishedAsDraft(asDraft);
     showToast({
       title: asDraft ? 'Election saved as draft (Demo)' : 'Election published (Demo)',
-      description: 'Added to your local Creator Dashboard. Real storage arrives in Prompt 4.',
+      description: 'Added to your local Creator Dashboard. Sign in to save elections to Firestore.',
       type: 'success',
     });
   };

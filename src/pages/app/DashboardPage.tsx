@@ -109,8 +109,8 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       <DemoBanner
-        title="Sample Dashboard Content — Demo Data Only"
-        description="All counts, activity entries, and recommended elections below are illustrative frontend demo records. No real authentication, backend database, or live voting is connected yet."
+        title="Sample Dashboard Content — Demo Mode Preview"
+        description="Counts, activity entries, and recommended elections below are illustrative preview records. Sign in and switch to Live mode in the sidebar to connect your real Firebase profile, participation receipts, notifications, and live election workflows."
       />
 
       {/* Summary Stat Cards */}

@@ -1,0 +1,660 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL DEFAULT-DENY SAFETY NET
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // HARDENED PRIMITIVE HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedIdentity() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        ('phone_number' in request.auth.token && request.auth.token.phone_number is string && request.auth.token.phone_number.size() >= 8)
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == 'chaitanyabhope03@gmail.com'
+        )
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidRoleList(roles) {
+      return roles is list &&
+        roles.size() >= 1 &&
+        roles.size() <= 3 &&
+        roles.hasOnly(['voter', 'creator', 'superAdmin']);
+    }
+
+    function isValidClientCreateRoles(roles) {
+      return roles is list &&
+        roles.size() >= 1 &&
+        roles.size() <= 2 &&
+        roles.hasOnly(['voter', 'creator']);
+    }
+
+    function electionExists(electionId) {
+      return isValidId(electionId) &&
+        exists(/databases/$(database)/documents/elections/$(electionId));
+    }
+
+    function getElection(electionId) {
+      return get(/databases/$(database)/documents/elections/$(electionId)).data;
+    }
+
+    function isElectionCreator(electionId) {
+      return isSignedIn() &&
+        electionExists(electionId) &&
+        getElection(electionId).creatorUID == request.auth.uid;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (called on BOTH create and update)
+    // =========================================================================
+    function isValidUser(data) {
+      return data.uid is string && isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+        isOptionalString(data, 'phoneNumber', 20) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'photoURL', 500) &&
+        isOptionalString(data, 'organization', 120) &&
+        isOptionalString(data, 'bio', 400) &&
+        data.preferredLanguage in ['en', 'hi', 'mr', 'ta', 'te'] &&
+        isOptionalBool(data, 'emailNotifications') &&
+        data.accountStatus in ['active', 'suspended', 'pending'] &&
+        isValidRoleList(data.roles) &&
+        data.profileCompleted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidElection(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        isOptionalString(data, 'shortDescription', 240) &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+        data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120 &&
+        data.category in ['campus', 'workplace', 'community', 'association', 'nonprofit', 'other'] &&
+        data.creatorUID is string && isValidId(data.creatorUID) &&
+        isOptionalString(data, 'creatorName', 80) &&
+        data.status in ['draft', 'published', 'active', 'paused', 'closed', 'cancelled', 'archived', 'suspended'] &&
+        data.visibility in ['public', 'private', 'invite_only'] &&
+        data.resultsVisibility in ['after_close', 'live', 'admin_only'] &&
+        data.selectionMode in ['single', 'multiple'] &&
+        data.maxSelections is int && data.maxSelections >= 1 && data.maxSelections <= 20 &&
+        isOptionalString(data, 'rules', 2000) &&
+        data.startAt is string && data.startAt.size() >= 1 && data.startAt.size() <= 40 &&
+        data.endAt is string && data.endAt.size() >= 1 && data.endAt.size() <= 40 &&
+        isOptionalString(data, 'bannerURL', 500) &&
+        data.totalVotes is int && data.totalVotes >= 0 &&
+        data.candidateCount is int && data.candidateCount >= 0 && data.candidateCount <= 200 &&
+        data.eligibleCount is int && data.eligibleCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCandidate(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.electionId is string && isValidId(data.electionId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isOptionalString(data, 'role', 100) &&
+        isOptionalString(data, 'department', 100) &&
+        isOptionalString(data, 'manifesto', 2000) &&
+        isOptionalString(data, 'photoURL', 500) &&
+        data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.electionId is string && isValidId(data.electionId) &&
+        data.identifier is string && data.identifier.size() >= 2 && data.identifier.size() <= 160 &&
+        isOptionalString(data, 'displayName', 80) &&
+        data.status in ['invited', 'eligible', 'revoked'] &&
+        data.addedBy is string && isValidId(data.addedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInvitation(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.electionId is string && isValidId(data.electionId) &&
+        data.creatorUID is string && isValidId(data.creatorUID) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.accessCodeHash is string && data.accessCodeHash.size() == 64 && data.accessCodeHash.matches('^[a-f0-9]{64}$') &&
+        data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 100000 &&
+        data.usedCount is int && data.usedCount >= 0 && data.usedCount <= data.maxUses &&
+        data.status in ['active', 'revoked', 'expired'] &&
+        data.expiresAt is string && data.expiresAt.size() >= 1 && data.expiresAt.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        data.category in ['election', 'invitation', 'result', 'security', 'system'] &&
+        data.read is bool &&
+        isOptionalString(data, 'link', 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidModerationReport(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.reporterUID is string && isValidId(data.reporterUID) &&
+        data.electionId is string && isValidId(data.electionId) &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 500 &&
+        data.status in ['open', 'reviewing', 'resolved', 'dismissed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.maintenanceMode is bool &&
+        data.allowNewElections is bool &&
+        data.maxCandidatesPerElection is int && data.maxCandidatesPerElection >= 2 && data.maxCandidatesPerElection <= 200 &&
+        data.requireAdminApproval is bool &&
+        data.updatedBy is string && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isTerminalElectionStatus(status) {
+      return status in ['closed', 'cancelled', 'archived'];
+    }
+
+    // =========================================================================
+    // USERS (PII isolated: owner or Super Admin only)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll([
+          'uid', 'fullName', 'accountStatus', 'roles', 'profileCompleted', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'uid', 'fullName', 'phoneNumber', 'email', 'photoURL', 'organization', 'bio',
+          'preferredLanguage', 'emailNotifications', 'accountStatus', 'roles', 'profileCompleted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().accountStatus == 'active' &&
+        isValidClientCreateRoles(incoming().roles) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Super Admin may manage accountStatus and roles
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'organization', 'bio', 'preferredLanguage', 'emailNotifications',
+              'accountStatus', 'roles', 'profileCompleted', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Profile owner may only edit non-privileged personal fields
+          (
+            isOwner(userId) &&
+            existing().accountStatus != 'suspended' &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().roles == existing().roles &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'phoneNumber', 'email', 'photoURL', 'organization', 'bio',
+              'preferredLanguage', 'emailNotifications', 'profileCompleted', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // ADMINS (Server/Console managed only — zero client writes)
+    // =========================================================================
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // ELECTIONS
+    // =========================================================================
+    match /elections/{electionId} {
+      allow get: if isValidId(electionId) && (
+        (existing().visibility == 'public' && existing().status in ['published', 'active', 'paused', 'closed', 'archived']) ||
+        (isSignedIn() && existing().creatorUID == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if (
+        (existing().visibility == 'public' && existing().status in ['published', 'active', 'paused', 'closed', 'archived']) ||
+        (isSignedIn() && existing().creatorUID == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow create: if isVerifiedIdentity() &&
+        isValidId(electionId) &&
+        isValidElection(incoming()) &&
+        incoming().id == electionId &&
+        incoming().creatorUID == request.auth.uid &&
+        incoming().keys().hasAll([
+          'id', 'title', 'description', 'organization', 'category', 'creatorUID',
+          'status', 'visibility', 'resultsVisibility', 'selectionMode', 'maxSelections',
+          'startAt', 'endAt', 'totalVotes', 'candidateCount', 'eligibleCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'title', 'shortDescription', 'description', 'organization', 'category',
+          'creatorUID', 'creatorName', 'status', 'visibility', 'resultsVisibility',
+          'selectionMode', 'maxSelections', 'rules', 'startAt', 'endAt', 'bannerURL',
+          'totalVotes', 'candidateCount', 'eligibleCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().status in ['draft', 'published'] &&
+        incoming().totalVotes == 0 &&
+        incoming().candidateCount == 0 &&
+        incoming().eligibleCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(electionId) &&
+        isValidElection(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().creatorUID == existing().creatorUID &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().totalVotes == existing().totalVotes &&
+        incoming().eligibleCount == existing().eligibleCount && (
+          // Tier 1: Super Admin override (status moderation, corrections)
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'shortDescription', 'description', 'organization', 'category',
+              'status', 'visibility', 'resultsVisibility', 'selectionMode', 'maxSelections',
+              'rules', 'startAt', 'endAt', 'bannerURL', 'candidateCount', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Creator editing non-terminal election details
+          (
+            isVerifiedIdentity() &&
+            existing().creatorUID == request.auth.uid &&
+            !isTerminalElectionStatus(existing().status) &&
+            existing().status != 'suspended' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'shortDescription', 'description', 'organization', 'category',
+              'visibility', 'resultsVisibility', 'selectionMode', 'maxSelections',
+              'rules', 'startAt', 'endAt', 'bannerURL', 'candidateCount', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2b: Creator status transition (cannot self-unsuspend or forge active/suspended)
+          (
+            isVerifiedIdentity() &&
+            existing().creatorUID == request.auth.uid &&
+            !isTerminalElectionStatus(existing().status) &&
+            existing().status != 'suspended' &&
+            incoming().status in ['draft', 'published', 'paused', 'closed', 'cancelled', 'archived'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() || (
+        isVerifiedIdentity() &&
+        isValidId(electionId) &&
+        existing().creatorUID == request.auth.uid &&
+        existing().status == 'draft' &&
+        existing().totalVotes == 0
+      );
+
+      // Eligible Participant Roster Subcollection (Master Gate via parent election)
+      match /participants/{participantId} {
+        allow get: if isValidId(electionId) && isValidId(participantId) && (
+          isElectionCreator(electionId) || isAdmin()
+        );
+        allow list: if isValidId(electionId) && (
+          isElectionCreator(electionId) || isAdmin()
+        );
+        allow create: if isVerifiedIdentity() &&
+          isValidId(electionId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming()) &&
+          incoming().id == participantId &&
+          incoming().electionId == electionId &&
+          incoming().addedBy == request.auth.uid &&
+          incoming().keys().hasAll([
+            'id', 'electionId', 'identifier', 'status', 'addedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'id', 'electionId', 'identifier', 'displayName', 'status', 'addedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isElectionCreator(electionId) || isAdmin());
+
+        allow update: if isVerifiedIdentity() &&
+          isValidId(electionId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().electionId == existing().electionId &&
+          incoming().addedBy == existing().addedBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'updatedAt']) &&
+          (isElectionCreator(electionId) || isAdmin());
+
+        allow delete: if isValidId(electionId) && isValidId(participantId) && (
+          isElectionCreator(electionId) || isAdmin()
+        );
+      }
+    }
+
+    // =========================================================================
+    // CANDIDATES (Master Gate via parent election)
+    // =========================================================================
+    match /candidates/{candidateId} {
+      allow get: if isValidId(candidateId) && (
+        (
+          electionExists(existing().electionId) &&
+          getElection(existing().electionId).visibility == 'public' &&
+          getElection(existing().electionId).status in ['published', 'active', 'paused', 'closed', 'archived']
+        ) ||
+        isElectionCreator(existing().electionId) ||
+        isAdmin()
+      );
+
+      allow list: if (
+        (
+          electionExists(existing().electionId) &&
+          getElection(existing().electionId).visibility == 'public' &&
+          getElection(existing().electionId).status in ['published', 'active', 'paused', 'closed', 'archived']
+        ) ||
+        isElectionCreator(existing().electionId) ||
+        isAdmin()
+      );
+
+      allow create: if isVerifiedIdentity() &&
+        isValidId(candidateId) &&
+        isValidCandidate(incoming()) &&
+        incoming().id == candidateId &&
+        incoming().keys().hasAll([
+          'id', 'electionId', 'name', 'displayOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'electionId', 'name', 'role', 'department', 'manifesto',
+          'photoURL', 'displayOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        electionExists(incoming().electionId) &&
+        (isElectionCreator(incoming().electionId) || isAdmin());
+
+      allow update: if isVerifiedIdentity() &&
+        isValidId(candidateId) &&
+        isValidCandidate(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().electionId == existing().electionId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'department', 'manifesto', 'photoURL', 'displayOrder', 'updatedAt'
+        ]) &&
+        (isElectionCreator(existing().electionId) || isAdmin());
+
+      allow delete: if isValidId(candidateId) && (
+        isElectionCreator(existing().electionId) || isAdmin()
+      );
+    }
+
+    // =========================================================================
+    // ELECTION PARTICIPATION (Zero client writes — server transaction only)
+    // Never stores ballot choices!
+    // =========================================================================
+    match /electionParticipation/{participationId} {
+      allow get: if isValidId(participationId) && isSignedIn() && (
+        existing().voterUID == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().voterUID == request.auth.uid || isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // PROTECTED BALLOTS (Zero client reads or writes — server-only secret ballot)
+    // =========================================================================
+    match /protectedBallots/{ballotId} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // INVITATIONS (SHA-256 accessCodeHash only; creator or Super Admin)
+    // =========================================================================
+    match /invitations/{invitationId} {
+      allow get: if isValidId(invitationId) && isSignedIn() && (
+        existing().creatorUID == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().creatorUID == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerifiedIdentity() &&
+        isValidId(invitationId) &&
+        isValidInvitation(incoming()) &&
+        incoming().id == invitationId &&
+        incoming().creatorUID == request.auth.uid &&
+        incoming().usedCount == 0 &&
+        incoming().status == 'active' &&
+        incoming().keys().hasAll([
+          'id', 'electionId', 'creatorUID', 'label', 'accessCodeHash',
+          'maxUses', 'usedCount', 'status', 'expiresAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'electionId', 'creatorUID', 'label', 'accessCodeHash',
+          'maxUses', 'usedCount', 'status', 'expiresAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isElectionCreator(incoming().electionId) || isAdmin());
+
+      allow update: if isVerifiedIdentity() &&
+        isValidId(invitationId) &&
+        isValidInvitation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().electionId == existing().electionId &&
+        incoming().creatorUID == existing().creatorUID &&
+        incoming().accessCodeHash == existing().accessCodeHash &&
+        incoming().usedCount == existing().usedCount &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'status', 'maxUses', 'expiresAt', 'updatedAt']) &&
+        (existing().creatorUID == request.auth.uid || isAdmin());
+
+      allow delete: if isAdmin() || (isSignedIn() && isValidId(invitationId) && existing().creatorUID == request.auth.uid);
+    }
+
+    // =========================================================================
+    // NOTIFICATIONS (Private per user; server creates, owner marks read)
+    // =========================================================================
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isAdmin() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().id == notificationId &&
+        incoming().keys().hasAll([
+          'id', 'userId', 'title', 'message', 'category', 'read', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'userId', 'title', 'message', 'category', 'read', 'link', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']) &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow delete: if isSignedIn() && isValidId(notificationId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // =========================================================================
+    // ELECTION RESULTS (Zero client writes — backend calculated)
+    // =========================================================================
+    match /electionResults/{electionId} {
+      allow get: if isValidId(electionId) && (
+        (existing().status == 'published' && existing().visibility != 'admin_only') ||
+        isElectionCreator(electionId) ||
+        isAdmin()
+      );
+      allow list: if (
+        (existing().status == 'published' && existing().visibility != 'admin_only') ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // AUDIT LOGS (Append-only server writes; Super Admin read only)
+    // =========================================================================
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // MODERATION REPORTS
+    // =========================================================================
+    match /moderationReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (
+        existing().reporterUID == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().reporterUID == request.auth.uid);
+
+      allow create: if isVerifiedIdentity() &&
+        isValidId(reportId) &&
+        isValidModerationReport(incoming()) &&
+        incoming().id == reportId &&
+        incoming().reporterUID == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().keys().hasAll([
+          'id', 'reporterUID', 'electionId', 'reason', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'reporterUID', 'electionId', 'reason', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        electionExists(incoming().electionId);
+
+      allow update: if isAdmin() &&
+        isValidId(reportId) &&
+        isValidModerationReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reporterUID == existing().reporterUID &&
+        incoming().electionId == existing().electionId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // PLATFORM SETTINGS (Super Admin only)
+    // =========================================================================
+    match /platformSettings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().keys().hasAll([
+          'maintenanceMode', 'allowNewElections', 'maxCandidatesPerElection',
+          'requireAdminApproval', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'maintenanceMode', 'allowNewElections', 'maxCandidatesPerElection',
+          'requireAdminApproval', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // STARTUP CONNECTION PROBE (read-only non-existent sentinel)
+    // =========================================================================
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

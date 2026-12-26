@@ -1,0 +1,717 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Private authenticated user profile document. Never contains passwords, OTP codes, or Aadhaar data.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the user."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Optional verified E.164 mobile phone number."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Optional email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional profile photo URL."
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Optional organization or campus affiliation."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional short profile biography."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi", "mr", "ta", "te"],
+          "description": "Preferred UI language code."
+        },
+        "emailNotifications": {
+          "type": "boolean",
+          "description": "Notification preference for email updates."
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended", "pending"],
+          "description": "Server-controlled account status."
+        },
+        "roles": {
+          "type": "array",
+          "description": "Non-exclusive platform roles (bounded, max 3). superAdmin is never self-assigned."
+        },
+        "profileCompleted": {
+          "type": "boolean",
+          "description": "Whether onboarding profile fields are complete."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "fullName", "accountStatus", "roles", "profileCompleted", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Server-managed administrator grant document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": ["uid", "grantedAt", "grantedBy"]
+    },
+    "Election": {
+      "title": "Election",
+      "description": "An election created and managed by an authenticated organizer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["campus", "workplace", "community", "association", "nonprofit", "other"]
+        },
+        "creatorUID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "active", "paused", "closed", "cancelled", "archived", "suspended"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private", "invite_only"]
+        },
+        "resultsVisibility": {
+          "type": "string",
+          "enum": ["after_close", "live", "admin_only"]
+        },
+        "selectionMode": {
+          "type": "string",
+          "enum": ["single", "multiple"]
+        },
+        "maxSelections": {
+          "type": "number",
+          "description": "Maximum number of candidates a voter may choose (1..20)."
+        },
+        "rules": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "startAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "endAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "bannerURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "totalVotes": {
+          "type": "number",
+          "description": "Server-incremented total ballot count."
+        },
+        "candidateCount": {
+          "type": "number",
+          "description": "Number of candidates registered in this election."
+        },
+        "eligibleCount": {
+          "type": "number",
+          "description": "Number of eligible participants."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "organization",
+        "category",
+        "creatorUID",
+        "status",
+        "visibility",
+        "resultsVisibility",
+        "selectionMode",
+        "maxSelections",
+        "startAt",
+        "endAt",
+        "totalVotes",
+        "candidateCount",
+        "eligibleCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Candidate": {
+      "title": "Candidate",
+      "description": "A candidate contesting an election.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "department": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "manifesto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "electionId", "name", "displayOrder", "createdAt", "updatedAt"]
+    },
+    "EligibleParticipant": {
+      "title": "Eligible Participant",
+      "description": "Eligible voter roster entry stored under an election subcollection to avoid unbounded arrays.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Email or normalized phone number of the eligible voter."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["invited", "eligible", "revoked"]
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "electionId", "identifier", "status", "addedBy", "createdAt", "updatedAt"]
+    },
+    "ElectionParticipation": {
+      "title": "Election Participation",
+      "description": "Server-written record proving whether a voter has voted. Keyed deterministically by {electionId}_{voterUID}. NEVER stores ballot choices.",
+      "type": "object",
+      "properties": {
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voterUID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "electionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted"]
+        },
+        "receiptRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "participatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["electionId", "voterUID", "electionTitle", "status", "receiptRef", "participatedAt"]
+    },
+    "ProtectedBallot": {
+      "title": "Protected Ballot",
+      "description": "Server-only ballot document with NO voterUID and random document ID. Zero client read/write access.",
+      "type": "object",
+      "properties": {
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateIds": {
+          "type": "array",
+          "description": "Selected candidate IDs (bounded by maxSelections)."
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["electionId", "candidateIds", "recordedAt"]
+    },
+    "Invitation": {
+      "title": "Election Invitation",
+      "description": "Invitation record storing only a SHA-256 hash of the access code — never plaintext codes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorUID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accessCodeHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "maxUses": {
+          "type": "number"
+        },
+        "usedCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked", "expired"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "electionId", "creatorUID", "label", "accessCodeHash", "maxUses", "usedCount", "status", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "In-app notification belonging to a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["election", "invitation", "result", "security", "system"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "link": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "message", "category", "read", "createdAt", "updatedAt"]
+    },
+    "ElectionResult": {
+      "title": "Election Result Summary",
+      "description": "Server-calculated aggregate tally for an election. Zero client writes.",
+      "type": "object",
+      "properties": {
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["preliminary", "published"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["after_close", "live", "admin_only"]
+        },
+        "totalBallots": {
+          "type": "number"
+        },
+        "tallies": {
+          "type": "array",
+          "description": "Per-candidate aggregate vote counts."
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["electionId", "status", "visibility", "totalBallots", "tallies", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log Entry",
+      "description": "Append-only server audit log. NEVER contains OTPs, credentials, access codes, or ballot choices.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorUID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targetType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["action", "actorUID", "targetType", "targetId", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "Moderation Report",
+      "description": "User-submitted report concerning an election or conduct issue for Super Admin review.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterUID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "electionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "reviewing", "resolved", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "reporterUID", "electionId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "Platform Settings",
+      "description": "Global platform configuration controlled solely by Super Admins.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "allowNewElections": {
+          "type": "boolean"
+        },
+        "maxCandidatesPerElection": {
+          "type": "number"
+        },
+        "requireAdminApproval": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["maintenanceMode", "allowNewElections", "maxCandidatesPerElection", "requireAdminApproval", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles. Readable and updatable only by owner or Super Admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed Super Admin grant registry. Zero client writes."
+    },
+    "/elections/{electionId}": {
+      "schema": { "$ref": "#/entities/Election" },
+      "description": "Elections catalog. Public active/published/closed elections readable by all; drafts readable by creator or admin."
+    },
+    "/elections/{electionId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/EligibleParticipant" },
+      "description": "Eligible participant roster subcollection for an election."
+    },
+    "/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/Candidate" },
+      "description": "Candidates contesting an election."
+    },
+    "/electionParticipation/{participationId}": {
+      "schema": { "$ref": "#/entities/ElectionParticipation" },
+      "description": "Deterministic {electionId}_{voterUID} participation receipts (no ballot choice). Zero client writes."
+    },
+    "/protectedBallots/{ballotId}": {
+      "schema": { "$ref": "#/entities/ProtectedBallot" },
+      "description": "Separated anonymous ballots with no voterUID. Zero client read or write access."
+    },
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Election invitations storing only SHA-256 hashed access codes."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private per-user notifications."
+    },
+    "/electionResults/{electionId}": {
+      "schema": { "$ref": "#/entities/ElectionResult" },
+      "description": "Backend-computed aggregate election results. Zero client writes."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Backend-only append-only audit logs. Readable only by Super Admins."
+    },
+    "/moderationReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Reports filed by authenticated users for Super Admin review."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Super Admin-controlled platform settings."
+    }
+  }
+}

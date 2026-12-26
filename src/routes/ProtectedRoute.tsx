@@ -23,9 +23,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowedRoles,
   allowPreviewAccess = true,
 }) => {
-  const { user, isAuthenticated, isFirebaseReady } = useAuth();
+  const { roles, isAuthenticated, isFirebaseReady, isSuperAdmin } = useAuth();
 
-  // In Part 1 UI foundation, allow inspecting prepared portal layouts clearly labelled as DEMO DATA.
   if (!isFirebaseReady && allowPreviewAccess) {
     return <Outlet />;
   }
@@ -34,8 +33,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={ROUTES.login} replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    return <Navigate to={ROUTES.dashboard} replace />;
+  if (allowedRoles) {
+    const hasRole = allowedRoles.some((role) =>
+      role === 'super_admin' || role === 'admin'
+        ? isSuperAdmin || roles.includes('superAdmin')
+        : roles.includes(role as 'voter' | 'creator' | 'superAdmin')
+    );
+    if (!hasRole) {
+      return <Navigate to={ROUTES.dashboard} replace />;
+    }
   }
 
   return <Outlet />;

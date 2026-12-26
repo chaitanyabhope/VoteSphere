@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, KeyRound, Lock } from 'lucide-react';
 import { DEMO_ELECTIONS } from '../../data/elections';
 import { validateDemoInvitationCode, type InvitationValidationResult } from '../../utils/discovery';
+import { useAuth } from '../../contexts/AuthContext';
 import { useDemoWorkspace } from '../../contexts/DemoWorkspaceContext';
+import { validateInvitationCode } from '../../services/invitationService';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -12,14 +14,45 @@ import { Input } from '../../components/forms/Input';
 
 export const InvitationPage: React.FC = () => {
   useDocumentTitle('Invitation Access');
+  const { isAuthenticated, isDemoMode } = useAuth();
   const { unlockElection, unlockedElectionIds } = useDemoWorkspace();
+  const useLive = isAuthenticated && !isDemoMode;
+
   const [code, setCode] = useState('');
+  const [validating, setValidating] = useState(false);
+  const [liveSuccess, setLiveSuccess] = useState<{ electionId: string; electionTitle: string; label: string } | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const [result, setResult] = useState<InvitationValidationResult | null>(null);
 
   const privateDemoElections = DEMO_ELECTIONS.filter((e) => e.visibility === 'Private');
 
-  const handleValidate = (event: React.FormEvent) => {
+  const handleValidate = async (event: React.FormEvent) => {
     event.preventDefault();
+    setResult(null);
+    setLiveSuccess(null);
+    setLiveError(null);
+
+    if (useLive) {
+      if (!code.trim()) {
+        setLiveError('Please enter an invitation code.');
+        return;
+      }
+      setValidating(true);
+      try {
+        const res = await validateInvitationCode(code.trim());
+        setLiveSuccess({
+          electionId: res.electionId,
+          electionTitle: res.electionTitle,
+          label: res.label,
+        });
+      } catch (err) {
+        setLiveError(err instanceof Error ? err.message : 'Invitation validation failed.');
+      } finally {
+        setValidating(false);
+      }
+      return;
+    }
+
     const validation = validateDemoInvitationCode(code, DEMO_ELECTIONS);
     setResult(validation);
     if (validation.valid && validation.election) {
@@ -37,15 +70,18 @@ export const InvitationPage: React.FC = () => {
           Invitation Access
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-          Enter a sample election invitation code to preview how private access verification will
-          work.
+          {useLive
+            ? 'Verify a private election invitation code against VoteSphere Cloud Functions (SHA-256 hash comparison).'
+            : 'Enter a sample election invitation code to preview how private access verification works.'}
         </p>
       </section>
 
-      <DemoBanner
-        title="Simulated Validation Only"
-        description="Access-code validation is currently simulated in local frontend state. No real invitation database or security verification is connected until Prompt 4."
-      />
+      {!useLive && (
+        <DemoBanner
+          title="Demo Validation Mode"
+          description="You are in Demo Mode. Sign in and switch to Live Mode to validate hashed invitation codes against the deployed backend."
+        />
+      )}
 
       <Card padding="lg" className="space-y-6">
         <form onSubmit={handleValidate} className="space-y-4">
@@ -58,21 +94,71 @@ export const InvitationPage: React.FC = () => {
                 onChange={(e) => {
                   setCode(e.target.value);
                   if (result) setResult(null);
+                  if (liveError) setLiveError(null);
+                  if (liveSuccess) setLiveSuccess(null);
                 }}
                 leftAddon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
-                hint="Codes are case-insensitive for this frontend simulation."
+                hint="Codes are case-insensitive and verified securely as SHA-256 hashes."
               />
             </div>
             <Button
               type="submit"
               variant="primary"
               size="md"
+              isLoading={validating}
               className="h-11 sm:mb-[22px] shrink-0"
             >
               Validate Code
             </Button>
           </div>
         </form>
+
+        {liveError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/8 dark:bg-[#DC2626]/15 p-4 flex items-start gap-3"
+          >
+            <AlertCircle
+              className="h-5 w-5 text-[#DC2626] dark:text-[#F87171] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-[#0F172A] dark:text-white">
+                Could not validate invitation
+              </p>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{liveError}</p>
+            </div>
+          </div>
+        )}
+
+        {liveSuccess && (
+          <div
+            role="status"
+            className="rounded-xl border border-[#059669]/35 bg-[#059669]/8 dark:bg-[#059669]/15 p-5 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <CheckCircle2
+                className="h-5 w-5 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-[#0F172A] dark:text-white">
+                  Invitation verified
+                </p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Verified access for <strong>{liveSuccess.electionTitle}</strong> ({liveSuccess.label}).
+                </p>
+              </div>
+            </div>
+            <Link
+              to={`/election/${liveSuccess.electionId}`}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium transition-colors"
+            >
+              <span>Open Election Details</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
 
         {/* Invalid Demo State */}
         {result && !result.valid && (

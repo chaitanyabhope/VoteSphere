@@ -11,6 +11,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListChecks,
+  LogIn,
   LogOut,
   Menu,
   PlusCircle,
@@ -24,6 +25,7 @@ import {
 import { BrandLogo } from '../components/common/BrandLogo';
 import { ThemeToggle } from '../components/common/ThemeToggle';
 import { Avatar } from '../components/common/Avatar';
+import { useAuth } from '../contexts/AuthContext';
 import { useDemoWorkspace } from '../contexts/DemoWorkspaceContext';
 import { useToast } from '../contexts/ToastContext';
 import { cn } from '../utils/cn';
@@ -107,10 +109,31 @@ function getHeaderTitle(pathname: string): string {
 
 export const UserAppLayout: React.FC = () => {
   const location = useLocation();
-  const { user, unreadCount } = useDemoWorkspace();
+  const {
+    firebaseUser,
+    profile,
+    isAuthenticated,
+    isSuperAdmin,
+    isDemoMode,
+    setDemoMode,
+    signOut,
+  } = useAuth();
+  const { user: demoUser, unreadCount } = useDemoWorkspace();
   const { showToast } = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const useLive = isAuthenticated && !isDemoMode;
+  const activeName = isAuthenticated
+    ? profile?.fullName || firebaseUser?.displayName || firebaseUser?.phoneNumber || 'VoteSphere Member'
+    : demoUser.fullName;
+  const activeSubtitle = isAuthenticated
+    ? useLive
+      ? isSuperAdmin
+        ? 'Super Admin · Live'
+        : 'Firebase Account · Live'
+      : 'Demo Preview Mode'
+    : 'Demo Account';
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -124,13 +147,21 @@ export const UserAppLayout: React.FC = () => {
     return false;
   };
 
-  const handleLogoutPlaceholder = () => {
-    showToast({
-      title: 'Logout is a placeholder',
-      description:
-        'Real Firebase Authentication and session sign-out will be integrated in Prompt 4.',
-      type: 'info',
-    });
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      showToast({
+        title: 'Signed out',
+        description: 'Your Firebase session has been ended.',
+        type: 'success',
+      });
+    } catch (err) {
+      showToast({
+        title: 'Sign-out failed',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        type: 'error',
+      });
+    }
   };
 
   const renderGroup = (title: string, items: NavEntry[], isCollapsed: boolean) => (
@@ -213,37 +244,51 @@ export const UserAppLayout: React.FC = () => {
 
       <Link
         to="/profile"
-        title={isCollapsed ? user.fullName : undefined}
+        title={isCollapsed ? activeName : undefined}
         className={cn(
           'flex items-center gap-2.5 rounded-lg border border-slate-200/80 dark:border-[#25304B] bg-[#F4F6FB]/70 dark:bg-[#141B2D] p-1.5 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors',
           isCollapsed && 'justify-center p-1.5'
         )}
       >
-        <Avatar name={user.fullName} size="sm" />
+        <Avatar name={activeName} size="sm" />
         {!isCollapsed && (
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
-              {user.fullName}
+              {activeName}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              Demo Account
+              {activeSubtitle}
             </p>
           </div>
         )}
       </Link>
 
-      <button
-        type="button"
-        onClick={handleLogoutPlaceholder}
-        title={isCollapsed ? 'Logout (Placeholder)' : undefined}
-        className={cn(
-          'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
-          isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
-        )}
-      >
-        <LogOut className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-        {!isCollapsed && <span className="truncate">Logout (Placeholder)</span>}
-      </button>
+      {isAuthenticated ? (
+        <button
+          type="button"
+          onClick={handleLogout}
+          title={isCollapsed ? 'Sign Out' : undefined}
+          className={cn(
+            'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
+            isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
+          )}
+        >
+          <LogOut className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span className="truncate">Sign Out</span>}
+        </button>
+      ) : (
+        <Link
+          to="/login"
+          title={isCollapsed ? 'Sign In' : undefined}
+          className={cn(
+            'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-[#4338CA] dark:text-[#22D3EE] hover:bg-[#4338CA]/10 dark:hover:bg-[#4F46E5]/20 transition-colors',
+            isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
+          )}
+        >
+          <LogIn className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span className="truncate">Sign In</span>}
+        </Link>
+      )}
     </div>
   );
 
@@ -358,12 +403,24 @@ export const UserAppLayout: React.FC = () => {
                 {getHeaderTitle(location.pathname)}
               </p>
               <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
-                Demo workspace · Frontend preview only
+                {useLive
+                  ? 'Connected to Firebase · Live mode'
+                  : 'Demo workspace · Preview mode'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => setDemoMode(!isDemoMode)}
+                className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <span>{useLive ? 'Switch to Demo' : 'Switch to Live'}</span>
+              </button>
+            )}
+
             <Link
               to="/invitation"
               className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors whitespace-nowrap"
@@ -387,12 +444,12 @@ export const UserAppLayout: React.FC = () => {
 
             <Link
               to="/profile"
-              aria-label={`Open profile for ${user.fullName}`}
+              aria-label={`Open profile for ${activeName}`}
               className="hidden sm:inline-flex items-center gap-2 rounded-lg pl-1 pr-2.5 py-1 hover:bg-white dark:hover:bg-[#141B2D] transition-colors"
             >
-              <Avatar name={user.fullName} size="sm" />
+              <Avatar name={activeName} size="sm" />
               <span className="hidden xl:block text-sm font-medium text-[#0F172A] dark:text-slate-100 max-w-[140px] truncate">
-                {user.fullName}
+                {activeName}
               </span>
             </Link>
           </div>

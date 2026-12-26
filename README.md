@@ -2,85 +2,138 @@
 
 **Your Voice. Your Vote. Your Future.**
 
-VoteSphere is a modern digital election and voting platform designed for educational institutions, companies, housing societies, clubs, communities, and public groups.
+VoteSphere is a digital election and voting platform built with React, TypeScript, Vite, Tailwind CSS, HashRouter (GitHub Pages compatible), Firebase Authentication, Cloud Firestore, and deployable TypeScript Firebase Cloud Functions.
 
-> **Current Stage: Prompt 1 of 4 — Frontend Foundation & Landing Page**
->
-> This stage delivers the responsive UI architecture, design system, custom SVG brand assets, landing page, and clearly marked placeholder routes. Authentication, database persistence, live voting, and backend APIs are intentionally excluded until Prompts 2–4. All displayed metrics and featured elections are clearly labelled **DEMO DATA**.
+> **Important Scope Notice:** VoteSphere separates voter participation records (`electionParticipation`) from anonymous ballots (`protectedBallots`, zero client access) to reduce direct exposure of voter choices. That architectural separation does **not** guarantee mathematical anonymity against a compromised cloud administrator, and VoteSphere is **not** certified infrastructure for government or statutory public elections.
 
-## 4-Prompt Roadmap
+---
 
-1. **Prompt 1 (Current)** — Design system, theme toggle, navigation, custom SVG brand & hero graphic, complete landing page, placeholder pages, and GitHub Pages deployment pipeline.
-2. **Prompt 2 (Planned)** — User authentication workflows, protected dashboards, and profile management.
-3. **Prompt 3 (Planned)** — Election creation wizard, candidate management, and discovery filters.
-4. **Prompt 4 (Planned)** — Secure voting flow, audit-ready receipts, and live results/analytics.
+## What Is Included
 
-## Features Completed in Prompt 1
+- **Landing & Public Pages (Prompt 1):** Brand identity, features, how it works, about, privacy, terms, and responsive navigation.
+- **User Workspace (Prompt 2):** Dashboard overview, election discovery, details, candidate profiles, participation history (`/my-votes`), results, notifications, profile, settings, and invitation access.
+- **Creator Studio, Voting & Admin Console (Prompt 3):** 6-step election creation wizard, creator dashboard, candidate/participant/invitation management, analytics, interactive ballot review flow, and Super Admin console.
+- **Firebase Backend Integration (Prompt 4):**
+  - Real Firebase SDK initialization (`src/lib/firebase.ts`) passing `firestoreDatabaseId` explicitly.
+  - Real **Google Sign-In** (`signInWithPopup`) and **Mobile Phone OTP** (`RecaptchaVerifier` + `signInWithPhoneNumber`) on `/login`, `/register`, `/verify-otp`, and `/forgot-password`.
+  - Hardened Firestore Security Rules (`firestore.rules`) validated with `@firebase/eslint-plugin-security-rules`, composite indexes (`firestore.indexes.json`), and blueprint (`firebase-blueprint.json`).
+  - Complete external-deployable **TypeScript Cloud Functions** package under `functions/` for atomic ballot submission, SHA-256 invitation validation, election lifecycle, candidate/participant management, results calculation, and Super Admin moderation.
+  - Clear **Live Mode vs Demo Mode** switch in the workspace header so visitors can preview the app before signing in, while authenticated actions never silently fall back to fake success.
 
-- **Original Brand Identity**: Geometric VoteSphere SVG logo combining a sphere contour and ballot checkmark, plus a custom inline SVG hero ballot illustration (no stock images).
-- **Light & Dark Theme**: Deep Indigo (`#4338CA`), Electric Violet (`#7C3AED`), Cyan (`#06B6D4`), cool light grey canvas (`#F4F6FB`), dark navy text (`#0F172A`), and dark charcoal/navy surfaces (`#0B1020` / `#141B2D`). Persisted locally in `localStorage`.
-- **Reusable Design System**: Buttons (primary, secondary, outline, ghost, destructive), inputs, search bar, dropdowns, badges, status indicators (icon + label), cards, modals, toast notifications, loading skeletons, empty states, section headings, avatars, tooltips, theme toggle, and responsive mobile menu.
-- **Complete Landing Page**:
-  - Navigation bar (`Home`, `Explore Elections`, `How It Works`, `Features`, `About`, `Login`, `Get Started`, theme toggle, mobile drawer)
-  - Hero section (*"Every Voice Deserves to Be Heard."*) with custom SVG graphic and clearly marked illustrative demo stats
-  - 4-step *How It Works* workflow
-  - 8 *Platform Features* cards clearly marked as planned capabilities
-  - 6 *Election Categories* cards
-  - 4 *Featured Elections* preview cards (`DEMO DATA`) with interactive *View Details* modal
-  - Call to Action (*"Ready to Make Your Voice Count?"*)
-  - Footer with logo, tagline, Product/Platform/Legal links, and copyright
-- **GitHub Pages-Ready Routing**: Uses `HashRouter` from `react-router-dom` so every route works cleanly from a repository subpath with zero server rewrite rules.
-- **Routes**: `/`, `/explore`, `/how-it-works`, `/features`, `/about`, `/login`, `/register`, `/help`, `/privacy`, `/terms`, and custom 404 (`*`).
-
-## Tech Stack
-
-- React 19 + TypeScript
-- Vite
-- Tailwind CSS v4
-- React Router v7 (`HashRouter`)
-- Lucide React icons
-
-No backend, Firebase, database, paid API, or application environment variables are required to run Prompt 1 locally.
+---
 
 ## Local Development
 
 ```bash
-# Install dependencies
 npm install
-
-# Start the local development server
 npm run dev
+```
 
-# Run TypeScript type check
-npm run lint
+Build for production:
 
-# Run unit tests
-npx --yes tsx --test src/utils/basePath.test.ts src/utils/electionStatus.test.ts src/utils/validation.test.ts
-
-# Build for production
+```bash
 npm run build
 ```
 
-## GitHub Pages Deployment
-
-The repository includes `.github/workflows/deploy.yml`, which automatically builds and deploys `./dist` to GitHub Pages on every push to `main` (or manual `workflow_dispatch`).
-
-1. Push this repository to GitHub on the `main` branch.
-2. Open your repository on GitHub and go to **Settings → Pages**.
-3. Under **Build and deployment → Source**, choose **GitHub Actions**.
-4. Push to `main` (or trigger the **Deploy VoteSphere to GitHub Pages** workflow from the **Actions** tab).
-5. The workflow automatically sets `VITE_BASE_URL=/${{ github.event.repository.name }}/` so CSS, JS, and favicon assets resolve cleanly on `https://<username>.github.io/<repo-name>/`.
-6. *(Optional)* If you configure a custom domain, add a repository variable named `VITE_BASE_URL` set to `/` under **Settings → Secrets and variables → Actions → Variables**.
-
-To test a subpath build locally:
+Build for GitHub Pages subpath deployment:
 
 ```bash
 VITE_BASE_URL=/votesphere/ npm run build
 ```
 
-## Limitations (Prompt 1)
+Run unit tests:
 
-- No real authentication, registration, or session persistence yet (`Login` and `Get Started` lead to clearly marked stage placeholder pages).
-- No backend database or live ballot submission; `Create an Election` displays a demo notice toast.
-- All statistics and featured election cards are illustrative `DEMO DATA`.
-- `localStorage` is used strictly for the light/dark theme toggle.
+```bash
+npx tsx --test src/utils/*.test.ts
+```
+
+Lint Firestore Security Rules:
+
+```bash
+npx eslint firestore.rules
+```
+
+---
+
+## Step-by-Step Firebase Console Setup (Beginner Guide)
+
+1. **Create or select a Firebase project** at [console.firebase.google.com](https://console.firebase.google.com).
+2. **Register a Web App:** Project Settings → General → Your apps → Web (`</>`). Copy the public client identifiers into `.env.local` (copy `.env.example` first).
+3. **Enable Authentication Providers:**
+   - **Google Sign-In:** Authentication → Sign-in method → Google → Enable.
+   - **Phone Authentication (SMS OTP):** Authentication → Sign-in method → Phone → Enable.
+4. **Add Authorized Domains:** Authentication → Settings → Authorized domains → add:
+   - `localhost`
+   - Your GitHub Pages domain (e.g., `<your-username>.github.io`)
+   - Any custom domain you deploy to
+5. **Configure Phone OTP Test Numbers (Recommended during dev):**
+   - Authentication → Sign-in method → Phone → *Phone numbers for testing* (avoids consuming SMS quota).
+   - Firebase automatically attaches reCAPTCHA protection for web Phone Auth.
+6. **Create Cloud Firestore Database:**
+   - Build → Firestore Database → Create database (choose a nearby region such as `asia-south1`).
+   - Record the database ID (e.g., `(default)` or your custom database ID) in `VITE_FIREBASE_DATABASE_ID`.
+7. **Cloud Functions & Billing Note (Blaze Plan):**
+   - Deploying the `functions/` package (required for server-verified `submitVote`, `validateInvitation`, and `publishElectionResults`) requires upgrading your own Firebase project to the **Blaze (pay-as-you-go)** plan.
+   - **Note:** AI Studio Starter Tier projects do not allow Cloud Functions deployment or Admin SDK IAM operations. Client Auth + Firestore work on the Starter Tier project; deploy `functions/` to your own Blaze-enabled Firebase project.
+8. **Optional Firebase App Check:**
+   - Enable App Check with reCAPTCHA v3 in Firebase Console and set `VITE_FIREBASE_RECAPTCHA_SITE_KEY` in `.env.local`.
+9. **Environment Variables (`.env.local`):**
+   - Copy `.env.example` to `.env.local` and fill in your `VITE_FIREBASE_*` values.
+   - **Never** commit `.env.local`, service account JSON keys, or Admin SDK credentials. `.gitignore` already ignores `.env*` while keeping `.env.example`.
+10. **Bootstrap Initial Super Admin (Never from Client Code):**
+    - Option A (Firestore Admin Registry): In Firebase Console → Firestore Database, create document `admins/<USER_UID>` with fields `{ uid: "<USER_UID>", grantedBy: "console-bootstrap", grantedAt: <timestamp>, label: "Primary Admin" }`.
+    - Option B (Trusted Admin SDK Custom Claim on your own server/local machine with credentials kept outside the repo):
+      ```js
+      await admin.auth().setCustomUserClaims('<USER_UID>', { superAdmin: true });
+      ```
+    - Review and update `firestore.rules` before sharing your deployment broadly.
+
+---
+
+## Exact Firebase Deployment Commands
+
+```bash
+# 1. Install dependencies & verify frontend build
+npm install
+npm run build
+
+# 2. Install & build Cloud Functions (in functions/ directory)
+cd functions
+npm install
+npm run build
+cd ..
+
+# 3. Sign in to Firebase CLI and select your Blaze-enabled project
+firebase login
+firebase use --add
+
+# 4. Deploy hardened Firestore security rules & composite indexes
+firebase deploy --only firestore:rules,firestore:indexes
+
+# 5. Deploy Cloud Functions
+firebase deploy --only functions
+```
+
+---
+
+## Firestore Security Rules Testing (Emulator Suite)
+
+`firestore.rules.test.ts` contains the full Dirty Dozen security test suite (self-assigned `superAdmin`, shadow field updates, spoofed unverified admin email, direct `protectedBallots` read/write, spoofed `electionParticipation` writes, cross-user PII reads, unbounded list scraping, vote counter forgery, terminal state reopening, hijacked candidate creation, plaintext invitation codes, and poisoned IDs/timestamps).
+
+To run locally with the Firebase Emulator Suite:
+
+```bash
+npm install --save-dev @firebase/rules-unit-testing
+firebase emulators:exec --only firestore "npx tsx --test firestore.rules.test.ts"
+```
+
+---
+
+## Security & Privacy Notes
+
+- No passwords, plaintext invitation codes, OTP codes, or Aadhaar numbers are ever stored.
+- Invitations store only lowercase 64-character SHA-256 hashes (`accessCodeHash`).
+- `protectedBallots` contains no `voterUID` and blocks all client reads/writes (`allow read, write: if false`).
+- `electionParticipation` uses deterministic IDs (`{electionId}_{voterUID}`) and stores participation status only — never ballot choices.
+- Audit logs (`auditLogs`) are append-only server writes and never log OTPs, credentials, or ballot choices.
+- Always review and harden `firestore.rules` and App Check settings before production use.
