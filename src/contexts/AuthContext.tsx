@@ -58,7 +58,7 @@ function readInitialDemoPreference(): boolean {
   } catch {
     // Ignore storage access errors
   }
-  return true;
+  return false;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -203,7 +203,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setPendingPhoneNumber('');
     setPendingDisplayName('');
     setPendingEmail('');
-  }, []);
+    setDemoMode(false);
+  }, [setDemoMode]);
 
   const refreshProfile = useCallback(async () => {
     if (!firebaseUser) return null;
@@ -234,7 +235,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(firebaseUser),
         authReady,
         isFirebaseReady: isFirebaseConfigured(),
-        isDemoMode: !firebaseUser ? true : isDemoMode,
+        isDemoMode: Boolean(firebaseUser) && isDemoMode,
         setDemoMode,
         authError,
         clearAuthError: () => setAuthError(null),

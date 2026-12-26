@@ -33,13 +33,18 @@ export const ProfilePage: React.FC = () => {
 
   const useLive = isAuthenticated && !isDemoMode && Boolean(firebaseUser);
 
-  const activeName = useLive ? profile?.fullName || firebaseUser?.displayName || 'VoteSphere Member' : demoUser.fullName;
-  const activeEmail = useLive ? profile?.email || firebaseUser?.email || '' : demoUser.email;
-  const activePhone = useLive ? profile?.phoneNumber || firebaseUser?.phoneNumber || '' : demoUser.mobileNumber;
-  const activeOrg = useLive ? profile?.organization || '' : demoUser.organization;
-  const activeBio = useLive ? profile?.bio || '' : demoUser.bio;
-  const activeId = useLive ? firebaseUser?.uid || '' : demoUser.id;
-  const activeRoleLabel = useLive ? roles.join(' · ') || 'voter' : demoUser.accountType;
+  const activeName =
+    profile?.fullName ||
+    firebaseUser?.displayName ||
+    firebaseUser?.phoneNumber ||
+    firebaseUser?.email ||
+    'VoteSphere Member';
+  const activeEmail = profile?.email || firebaseUser?.email || '';
+  const activePhone = profile?.phoneNumber || firebaseUser?.phoneNumber || '';
+  const activeOrg = profile?.organization || '';
+  const activeBio = profile?.bio || '';
+  const activeId = firebaseUser?.uid || '';
+  const activeRoleLabel = roles.join(' · ') || 'voter';
 
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);

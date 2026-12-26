@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../utils/cn';
 
 const NAV_LINKS = [
@@ -17,6 +18,7 @@ const NAV_LINKS = [
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -58,18 +60,29 @@ export const Navbar: React.FC = () => {
         {/* Actions */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
           <ThemeToggle />
-          <Link
-            to="/login"
-            className="px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[#312E81] dark:hover:text-white whitespace-nowrap shrink-0 transition-colors"
-          >
-            Login
-          </Link>
-          <Link
-            to="/register"
-            className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
-          >
-            Get Started
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
+            >
+              Open Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[#312E81] dark:hover:text-white whitespace-nowrap shrink-0 transition-colors"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium whitespace-nowrap shrink-0 transition-colors"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu trigger */}
@@ -120,18 +133,29 @@ export const Navbar: React.FC = () => {
           </nav>
 
           <div className="pt-3 border-t border-slate-200 dark:border-[#25304B] grid grid-cols-2 gap-3">
-            <Link
-              to="/login"
-              className="inline-flex items-center justify-center h-11 rounded-lg border border-slate-300 dark:border-[#303E5E] text-sm font-medium text-[#0F172A] dark:text-slate-100"
-            >
-              Login
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex items-center justify-center h-11 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-sm font-medium"
-            >
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                to="/dashboard"
+                className="col-span-2 inline-flex items-center justify-center h-11 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-sm font-medium"
+              >
+                Open Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center h-11 rounded-lg border border-slate-300 dark:border-[#303E5E] text-sm font-medium text-[#0F172A] dark:text-slate-100"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center h-11 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-sm font-medium"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

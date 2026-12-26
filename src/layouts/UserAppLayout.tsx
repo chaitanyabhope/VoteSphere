@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
@@ -109,6 +109,7 @@ function getHeaderTitle(pathname: string): string {
 
 export const UserAppLayout: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const {
     firebaseUser,
     profile,
@@ -118,22 +119,23 @@ export const UserAppLayout: React.FC = () => {
     setDemoMode,
     signOut,
   } = useAuth();
-  const { user: demoUser, unreadCount } = useDemoWorkspace();
+  const { unreadCount } = useDemoWorkspace();
   const { showToast } = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const useLive = isAuthenticated && !isDemoMode;
-  const activeName = isAuthenticated
-    ? profile?.fullName || firebaseUser?.displayName || firebaseUser?.phoneNumber || 'VoteSphere Member'
-    : demoUser.fullName;
-  const activeSubtitle = isAuthenticated
-    ? useLive
-      ? isSuperAdmin
-        ? 'Super Admin · Live'
-        : 'Firebase Account · Live'
-      : 'Demo Preview Mode'
-    : 'Demo Account';
+  const activeName =
+    profile?.fullName ||
+    firebaseUser?.displayName ||
+    firebaseUser?.phoneNumber ||
+    firebaseUser?.email ||
+    'VoteSphere Member';
+  const activeSubtitle = useLive
+    ? isSuperAdmin
+      ? 'Super Admin · Live'
+      : 'Firebase Account · Live'
+    : 'Sample Data Preview';
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -155,6 +157,7 @@ export const UserAppLayout: React.FC = () => {
         description: 'Your Firebase session has been ended.',
         type: 'success',
       });
+      navigate('/login', { replace: true });
     } catch (err) {
       showToast({
         title: 'Sign-out failed',
@@ -215,9 +218,11 @@ export const UserAppLayout: React.FC = () => {
       <div className="border-t border-slate-100 dark:border-[#1E2942] pt-2.5">
         {renderGroup('Creator Studio', CREATOR_NAV, isCollapsed)}
       </div>
-      <div className="border-t border-slate-100 dark:border-[#1E2942] pt-2.5">
-        {renderGroup('Demo Preview', ADMIN_DEMO_NAV, isCollapsed)}
-      </div>
+      {isSuperAdmin && (
+        <div className="border-t border-slate-100 dark:border-[#1E2942] pt-2.5">
+          {renderGroup('Administration', ADMIN_DEMO_NAV.map((item) => ({ ...item, label: 'Admin Console' })), isCollapsed)}
+        </div>
+      )}
     </nav>
   );
 

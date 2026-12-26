@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { DEMO_ACTIVITY_TIMELINE } from '../../data/activity';
 import { DEMO_ELECTIONS } from '../../data/elections';
-import { useDemoWorkspace } from '../../contexts/DemoWorkspaceContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { Card } from '../../components/common/Card';
@@ -33,7 +33,14 @@ const activityIcons = {
 
 export const DashboardPage: React.FC = () => {
   useDocumentTitle('Dashboard');
-  const { user } = useDemoWorkspace();
+  const { firebaseUser, profile } = useAuth();
+  const displayName =
+    profile?.fullName ||
+    firebaseUser?.displayName ||
+    firebaseUser?.phoneNumber ||
+    firebaseUser?.email ||
+    'Member';
+  const organization = profile?.organization || 'Your VoteSphere Workspace';
 
   const activeElections = DEMO_ELECTIONS.filter((e) => e.status === 'Active');
   const upcomingElections = DEMO_ELECTIONS.filter((e) => e.status === 'Upcoming');
@@ -80,10 +87,10 @@ export const DashboardPage: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE]">
-            Overview · {user.organization}
+            Overview · {organization}
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            Welcome back!
+            Welcome back, {displayName}!
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
             Stay informed, participate in elections, and make your voice count.

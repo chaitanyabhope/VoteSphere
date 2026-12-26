@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { HelpCircle } from 'lucide-react';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { UserAppLayout } from '../layouts/UserAppLayout';
+import { ProtectedRoute } from './ProtectedRoute';
 import { PageSkeletonLoader } from '../components/feedback/SkeletonLoader';
 import { LandingPage } from '../pages/landing/LandingPage';
 
@@ -120,34 +121,40 @@ export const AppRoutes: React.FC = () => {
   return (
     <Suspense fallback={<PageSkeletonLoader />}>
       <Routes>
-        {/* User Application Layout (Prompts 2 & 3) */}
-        <Route element={<UserAppLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route path="/election/:id" element={<ElectionDetailsPage />} />
-          <Route path="/candidate/:id" element={<CandidateProfilePage />} />
-          <Route path="/vote-placeholder/:id" element={<VotePlaceholderPage />} />
-          <Route path="/my-elections" element={<MyElectionsPage />} />
-          <Route path="/my-votes" element={<MyVotesPage />} />
-          <Route path="/results" element={<ResultsPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/invitation" element={<InvitationPage />} />
+        {/* Protected User Application Layout — requires Firebase Authentication */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<UserAppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/election/:id" element={<ElectionDetailsPage />} />
+            <Route path="/candidate/:id" element={<CandidateProfilePage />} />
+            <Route path="/vote-placeholder/:id" element={<VotePlaceholderPage />} />
+            <Route path="/my-elections" element={<MyElectionsPage />} />
+            <Route path="/my-votes" element={<MyVotesPage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/invitation" element={<InvitationPage />} />
 
-          {/* Prompt 3 Routes */}
-          <Route path="/create-election" element={<CreateElectionPage />} />
-          <Route path="/creator-dashboard" element={<CreatorDashboardPage />} />
-          <Route path="/manage-elections" element={<ManageElectionsPage />} />
-          <Route path="/manage-candidates/:electionId" element={<ManageCandidatesPage />} />
-          <Route path="/manage-participants/:electionId" element={<ManageParticipantsPage />} />
-          <Route path="/election-analytics/:electionId" element={<ElectionAnalyticsPage />} />
-          <Route path="/manage-invitations/:electionId" element={<ManageInvitationsPage />} />
-          <Route path="/vote/:electionId" element={<VotingInterfacePage />} />
-          <Route path="/admin" element={<AdminOverviewPage />} />
-          <Route path="/admin/users" element={<AdminUsersPage />} />
-          <Route path="/admin/reports" element={<AdminReportsPage />} />
-          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            {/* Creator & Voting Routes */}
+            <Route path="/create-election" element={<CreateElectionPage />} />
+            <Route path="/creator-dashboard" element={<CreatorDashboardPage />} />
+            <Route path="/manage-elections" element={<ManageElectionsPage />} />
+            <Route path="/manage-candidates/:electionId" element={<ManageCandidatesPage />} />
+            <Route path="/manage-participants/:electionId" element={<ManageParticipantsPage />} />
+            <Route path="/election-analytics/:electionId" element={<ElectionAnalyticsPage />} />
+            <Route path="/manage-invitations/:electionId" element={<ManageInvitationsPage />} />
+            <Route path="/vote/:electionId" element={<VotingInterfacePage />} />
+
+            {/* Admin Console — strictly restricted to verified Super Admins */}
+            <Route element={<ProtectedRoute allowedRoles={['super_admin']} />}>
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            </Route>
+          </Route>
         </Route>
 
         {/* Public Landing & Informational Layout (Prompt 1 preserved) */}

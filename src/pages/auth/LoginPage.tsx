@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Lock, Phone, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -20,9 +20,20 @@ const COUNTRY_CODES = [
   { value: '+971', label: 'AE (+971)' },
 ];
 
+function getSafeRedirectPath(state: unknown): string {
+  const from = (state as { from?: unknown } | null)?.from;
+  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') && from !== '/login') {
+    return from;
+  }
+  return '/dashboard';
+}
+
 export const LoginPage: React.FC = () => {
   useDocumentTitle('Sign In');
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget = getSafeRedirectPath(location.state);
+  const wasRedirected = Boolean((location.state as { from?: string } | null)?.from);
   const { showToast } = useToast();
   const {
     isAuthenticated,
@@ -30,7 +41,6 @@ export const LoginPage: React.FC = () => {
     sendPhoneOtp,
     signInWithGoogle,
     setPendingVerification,
-    setDemoMode,
   } = useAuth();
 
   const [countryCode, setCountryCode] = useState('+91');
@@ -41,9 +51,9 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+      navigate(redirectTarget, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, redirectTarget]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,17 +87,12 @@ export const LoginPage: React.FC = () => {
     try {
       await signInWithGoogle();
       showToast({ type: 'success', title: 'Signed in', description: 'Welcome back to VoteSphere.' });
-      navigate('/dashboard', { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
     } finally {
       setSigningInGoogle(false);
     }
-  };
-
-  const handleExploreDemo = () => {
-    setDemoMode(true);
-    navigate('/dashboard');
   };
 
   return (
@@ -105,6 +110,16 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <Card padding="lg" className="space-y-6">
+        {wasRedirected && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-[#4338CA]/30 bg-[#4338CA]/5 px-3.5 py-3 text-xs text-[#312E81] dark:border-[#6366F1]/40 dark:bg-[#4F46E5]/15 dark:text-[#C7D2FE]"
+          >
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Please sign in to access your VoteSphere dashboard and elections.</span>
+          </div>
+        )}
+
         {!isFirebaseReady && (
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/70 bg-amber-50 px-3.5 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -198,13 +213,6 @@ export const LoginPage: React.FC = () => {
           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Protected by Firebase Authentication & reCAPTCHA</span>
         </div>
-        <button
-          type="button"
-          onClick={handleExploreDemo}
-          className="text-xs font-medium text-slate-600 underline-offset-4 hover:text-[#4338CA] hover:underline dark:text-slate-400 dark:hover:text-[#818CF8]"
-        >
-          Preview workspace in Demo Mode without signing in
-        </button>
       </div>
     </div>
   );
