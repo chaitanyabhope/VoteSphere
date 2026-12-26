@@ -2,123 +2,85 @@
 
 **Your Voice. Your Vote. Your Future.**
 
-VoteSphere is a modern digital election and voting platform designed for educational institutions, companies, housing societies, communities, associations, and independent groups.
+VoteSphere is a modern digital election and voting platform designed for educational institutions, companies, housing societies, clubs, communities, and public groups.
 
-> **Project Phase: Part 1 — Foundation, Architecture & UI/UX**
+> **Current Stage: Prompt 1 of 4 — Frontend Foundation & Landing Page**
 >
-> All authentication, Cloud Firestore persistence, and protected ballot submission workflows are intentionally **not yet connected** in Part 1. Sample elections, statistics, and notifications are clearly labelled **DEMO DATA**.
+> This stage delivers the responsive UI architecture, design system, custom SVG brand assets, landing page, and clearly marked placeholder routes. Authentication, database persistence, live voting, and backend APIs are intentionally excluded until Prompts 2–4. All displayed metrics and featured elections are clearly labelled **DEMO DATA**.
 
-## Features Implemented in Part 1
+## 4-Prompt Roadmap
 
-- **Brand Identity & Logo**: Geometric VoteSphere SVG mark combining a sphere-inspired contour and ballot checkmark.
-- **Design System**: Light and dark themes using deep navy (`#14213D`), royal blue (`#3157D5`), electric violet (`#7657E8`), semantic status tones, `Plus Jakarta Sans` + `DM Sans` + `JetBrains Mono` typography, tabular numerals, and accessible focus indicators.
-- **Complete Public Landing Page**: Hero, 6 Platform Features, 4-Step How It Works, 8 Election Categories, Featured Elections (`DEMO DATA`), Trust & Security Principles (explicitly distinguishing implemented vs. planned capabilities), CTA, and Footer.
-- **Election Discovery & Details**: Live search, computed lifecycle status tabs (`Draft`, `Scheduled`, `Upcoming`, `Live`, `Completed`, `Cancelled`), category/access/sort filters, pagination, and candidate manifesto modal.
-- **Dashboard & Workspace Foundation**: Welcome view, demo KPI cards, active/upcoming/created elections, recently viewed table, activity timeline, `My Elections`, `My Votes`, `Create Election` validated form placeholder, `Notifications`, `Profile`, `Settings`, and `Admin Console` UI structure.
-- **Authentication UI Layouts**: Login, Registration, and 6-digit OTP verification UI with strict input validation (never collects Aadhaar numbers or Aadhaar OTPs; never fakes login sessions).
-- **Accessibility & Error Handling**: Semantic HTML, skip links, ARIA attributes, global ErrorBoundary, custom 404 page, toast notifications, skeleton loaders, empty states, and reduced-motion support.
-- **Unit-Tested Pure Logic**: Election lifecycle status calculation, filtering/pagination, and input validation tested with `node:test`.
+1. **Prompt 1 (Current)** — Design system, theme toggle, navigation, custom SVG brand & hero graphic, complete landing page, placeholder pages, and GitHub Pages deployment pipeline.
+2. **Prompt 2 (Planned)** — User authentication workflows, protected dashboards, and profile management.
+3. **Prompt 3 (Planned)** — Election creation wizard, candidate management, and discovery filters.
+4. **Prompt 4 (Planned)** — Secure voting flow, audit-ready receipts, and live results/analytics.
 
-## Technology Stack
+## Features Completed in Prompt 1
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Lucide React
-- **Planned Backend (Part 2+)**: Firebase Authentication (Phone OTP), Cloud Firestore, Cloud Functions, Firestore Security Rules
-- **Hosting Targets**: GitHub Pages (static frontend only) or Firebase Hosting
+- **Original Brand Identity**: Geometric VoteSphere SVG logo combining a sphere contour and ballot checkmark, plus a custom inline SVG hero ballot illustration (no stock images).
+- **Light & Dark Theme**: Deep Indigo (`#4338CA`), Electric Violet (`#7C3AED`), Cyan (`#06B6D4`), cool light grey canvas (`#F4F6FB`), dark navy text (`#0F172A`), and dark charcoal/navy surfaces (`#0B1020` / `#141B2D`). Persisted locally in `localStorage`.
+- **Reusable Design System**: Buttons (primary, secondary, outline, ghost, destructive), inputs, search bar, dropdowns, badges, status indicators (icon + label), cards, modals, toast notifications, loading skeletons, empty states, section headings, avatars, tooltips, theme toggle, and responsive mobile menu.
+- **Complete Landing Page**:
+  - Navigation bar (`Home`, `Explore Elections`, `How It Works`, `Features`, `About`, `Login`, `Get Started`, theme toggle, mobile drawer)
+  - Hero section (*"Every Voice Deserves to Be Heard."*) with custom SVG graphic and clearly marked illustrative demo stats
+  - 4-step *How It Works* workflow
+  - 8 *Platform Features* cards clearly marked as planned capabilities
+  - 6 *Election Categories* cards
+  - 4 *Featured Elections* preview cards (`DEMO DATA`) with interactive *View Details* modal
+  - Call to Action (*"Ready to Make Your Voice Count?"*)
+  - Footer with logo, tagline, Product/Platform/Legal links, and copyright
+- **GitHub Pages-Ready Routing**: Uses `HashRouter` from `react-router-dom` so every route works cleanly from a repository subpath with zero server rewrite rules.
+- **Routes**: `/`, `/explore`, `/how-it-works`, `/features`, `/about`, `/login`, `/register`, `/help`, `/privacy`, `/terms`, and custom 404 (`*`).
 
-## Getting Started
+## Tech Stack
+
+- React 19 + TypeScript
+- Vite
+- Tailwind CSS v4
+- React Router v7 (`HashRouter`)
+- Lucide React icons
+
+No backend, Firebase, database, paid API, or application environment variables are required to run Prompt 1 locally.
+
+## Local Development
 
 ```bash
 # Install dependencies
 npm install
 
-# Copy environment template (never commit real secrets)
-cp .env.example .env.local
-
-# Start development server
+# Start the local development server
 npm run dev
 
 # Run TypeScript type check
 npm run lint
 
 # Run unit tests
-npx --yes tsx --test src/utils/electionStatus.test.ts src/utils/validation.test.ts
+npx --yes tsx --test src/utils/basePath.test.ts src/utils/electionStatus.test.ts src/utils/validation.test.ts
 
 # Build for production
 npm run build
 ```
 
-## Environment Variables
+## GitHub Pages Deployment
 
-Copy `.env.example` to `.env.local` and supply only public Firebase Web SDK identifiers when Part 2 begins:
+The repository includes `.github/workflows/deploy.yml`, which automatically builds and deploys `./dist` to GitHub Pages on every push to `main` (or manual `workflow_dispatch`).
 
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN`
-- `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_STORAGE_BUCKET`
-- `VITE_FIREBASE_MESSAGING_SENDER_ID`
-- `VITE_FIREBASE_APP_ID`
-- `VITE_FIREBASE_MEASUREMENT_ID`
-- `VITE_FIREBASE_CONNECTED` (`false` in Part 1)
+1. Push this repository to GitHub on the `main` branch.
+2. Open your repository on GitHub and go to **Settings → Pages**.
+3. Under **Build and deployment → Source**, choose **GitHub Actions**.
+4. Push to `main` (or trigger the **Deploy VoteSphere to GitHub Pages** workflow from the **Actions** tab).
+5. The workflow automatically sets `VITE_BASE_URL=/${{ github.event.repository.name }}/` so CSS, JS, and favicon assets resolve cleanly on `https://<username>.github.io/<repo-name>/`.
+6. *(Optional)* If you configure a custom domain, add a repository variable named `VITE_BASE_URL` set to `/` under **Settings → Secrets and variables → Actions → Variables**.
 
-**Security Rules**: Never place private keys, service account JSON files, or Firebase Admin SDK credentials anywhere in the frontend repository.
+To test a subpath build locally:
 
-## Project Structure
-
-```text
-public/
-  logo/           # VoteSphere geometric SVG application icon
-  icons/          # Monochrome icon mark
-src/
-  assets/images/  # Generated editorial visual assets
-  components/
-    cards/        # StatCard, ElectionCard, CandidateCard
-    common/       # BrandLogo, Button, Badge, Avatar, Card, Modal, ConfirmDialog, Dropdown, Tabs, Pagination, ThemeToggle, DemoBanner
-    feedback/     # LoadingSpinner, SkeletonLoader, EmptyState, ErrorState, ToastContainer, ErrorBoundary
-    forms/        # Input, Textarea, Select, SearchBar, FilterPanel
-    layout/       # Footer
-    navigation/   # Navbar, Sidebar
-  constants/      # App metadata, categories, routes, navigation, labelled DEMO DATA
-  contexts/       # ThemeContext, ToastContext, AuthContext (prep only)
-  hooks/          # useDocumentTitle
-  layouts/        # PublicLayout, DashboardLayout
-  pages/
-    admin/        # AdminDashboardPage (UI prep only)
-    authentication/ # LoginPage, RegisterPage, VerifyOtpPage
-    dashboard/    # DashboardPage, MyElectionsPage, MyVotesPage, CreateElectionPage, NotificationsPage
-    elections/    # ExploreElectionsPage, ElectionDetailsPage
-    errors/       # NotFoundPage
-    landing/      # LandingPage, AboutPage, ContactPage, LegalPage
-    profile/      # ProfilePage, SettingsPage
-  routes/         # AppRoutes (lazy-loaded), ProtectedRoute (prep only)
-  services/
-    auth/         # Auth service boundary (no fake OTP)
-    elections/    # Election service boundary (explicit demo reads)
-    firebase/     # Firebase public config placeholder
-    voting/       # Voting service boundary (no fake votes)
-  types/          # Preliminary TypeScript entity interfaces
-  utils/          # Status engine, validation, filtering, unit tests
+```bash
+VITE_BASE_URL=/votesphere/ npm run build
 ```
 
-## GitHub Repository & GitHub Pages Preparation
+## Limitations (Prompt 1)
 
-1. Initialize and push to GitHub:
-   ```bash
-   git init
-   git add .
-   git commit -m "feat: Part 1 VoteSphere foundation, design system, and UI architecture"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/votesphere.git
-   git push -u origin main
-   ```
-2. For GitHub Pages static deployment (note: **GitHub Pages is NEVER a backend**):
-   - Configure `base: '/votesphere/'` in `vite.config.ts` if deploying under a repository subpath, or keep `'/'` for a custom domain.
-   - Use a GitHub Actions workflow running `npm ci && npm run build` and deploying `./dist`.
-   - Switch to `HashRouter` or add a `404.html` SPA redirect fallback on GitHub Pages so deep routes refresh cleanly.
-
-## Known Limitations (Part 1)
-
-- Firebase Authentication (Mobile OTP) is not connected yet — OTP screens validate formatting only.
-- Cloud Firestore is not connected yet — all records shown are labelled `DEMO DATA`.
-- Ballot submission and certified results are intentionally disabled to prevent fake voting.
-- Admin navigation hiding is a UI convenience only; real RBAC will be enforced server-side with Firebase custom claims and Security Rules.
-- Contact form validates client-side without transmitting emails.
+- No real authentication, registration, or session persistence yet (`Login` and `Get Started` lead to clearly marked stage placeholder pages).
+- No backend database or live ballot submission; `Create an Election` displays a demo notice toast.
+- All statistics and featured election cards are illustrative `DEMO DATA`.
+- `localStorage` is used strictly for the light/dark theme toggle.

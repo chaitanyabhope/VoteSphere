@@ -6,12 +6,12 @@
     <title>VoteSphere — Your Voice. Your Vote. Your Future.</title>
     <meta
       name="description"
-      content="A modern digital platform for creating, managing, and participating in elections with transparent administration, secure voting workflows, and accessible user experiences."
+      content="Create elections, bring communities together, and make every vote count with a simple, transparent, and accessible digital voting platform."
     />
     <meta property="og:title" content="VoteSphere — Your Voice. Your Vote. Your Future." />
     <meta
       property="og:description"
-      content="A modern digital platform for creating, managing, and participating in elections with transparent administration, secure voting workflows, and accessible user experiences."
+      content="Create elections, bring communities together, and make every vote count with a simple, transparent, and accessible digital voting platform."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -34,22 +34,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#F6F8FC] text-[#14213D] dark:bg-[#0B1220] dark:text-[#EEF2FA] antialiased selection:bg-[#3157D5]/20 selection:text-[#14213D] dark:selection:bg-[#7657E8]/35 dark:selection:text-white">
-    <script>
-      (function () {
-        var l = window.location;
-        if (l.search && l.search[1] === '/') {
-          var decoded = l.search
-            .slice(1)
-            .split('&')
-            .map(function (s) {
-              return s.replace(/~and~/g, '&');
-            })
-            .join('?');
-          window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash);
-        }
-      })();
-    </script>
+  <body class="bg-[#F4F6FB] text-[#0F172A] dark:bg-[#0B1020] dark:text-[#EEF2FA] antialiased selection:bg-[#4338CA]/20 selection:text-[#0F172A] dark:selection:bg-[#7C3AED]/35 dark:selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

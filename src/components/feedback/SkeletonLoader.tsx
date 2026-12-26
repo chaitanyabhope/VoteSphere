@@ -10,7 +10,7 @@ export const SkeletonBlock: React.FC<SkeletonProps> = ({ className }) => {
     <div
       aria-hidden="true"
       className={cn(
-        'animate-pulse rounded-md bg-slate-200/80 dark:bg-[#1E2C45]',
+        'animate-pulse rounded-md bg-slate-200/80 dark:bg-[#1F2A44]',
         className
       )}
     />
@@ -21,7 +21,7 @@ export const ElectionCardSkeleton: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="rounded-xl bg-white dark:bg-[#151F32] border border-slate-200/90 dark:border-[#24324B] p-6 space-y-4"
+      className="rounded-xl bg-white dark:bg-[#141B2D] border border-slate-200/90 dark:border-[#25304B] p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-4">
         <SkeletonBlock className="h-4 w-28" />
@@ -35,7 +35,7 @@ export const ElectionCardSkeleton: React.FC = () => {
         <SkeletonBlock className="h-4 w-full" />
         <SkeletonBlock className="h-4 w-5/6" />
       </div>
-      <div className="pt-4 border-t border-slate-100 dark:border-[#24324B] flex items-center justify-between">
+      <div className="pt-4 border-t border-slate-100 dark:border-[#25304B] flex items-center justify-between">
         <SkeletonBlock className="h-4 w-32" />
         <SkeletonBlock className="h-9 w-28" />
       </div>

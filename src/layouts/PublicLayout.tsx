@@ -18,10 +18,10 @@ export const PublicLayout: React.FC = () => {
   }, [pathname, hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FC] dark:bg-[#0B1220] text-[#14213D] dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#F4F6FB] dark:bg-[#0B1020] text-[#0F172A] dark:text-slate-100">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-lg focus:bg-[#3157D5] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-lg focus:bg-[#4338CA] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to main content
       </a>

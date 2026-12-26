@@ -17,16 +17,16 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({
     <div
       role="note"
       className={cn(
-        'flex items-start gap-3 rounded-xl border border-slate-200 dark:border-[#2B3B57] bg-[#EEF2F8]/80 dark:bg-[#151F32] px-4 py-3.5 text-sm',
+        'flex items-start gap-3 rounded-xl border border-slate-200 dark:border-[#25304B] bg-[#EEF2FA]/80 dark:bg-[#141B2D] px-4 py-3.5 text-sm',
         className
       )}
     >
       <Info
-        className="h-4 w-4 text-[#3157D5] dark:text-[#819CFF] shrink-0 mt-0.5"
+        className="h-4 w-4 text-[#4338CA] dark:text-[#22D3EE] shrink-0 mt-0.5"
         aria-hidden="true"
       />
       <div className="space-y-0.5 min-w-0">
-        <p className="font-semibold text-[#14213D] dark:text-slate-100">{title}</p>
+        <p className="font-semibold text-[#0F172A] dark:text-slate-100">{title}</p>
         <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{description}</p>
       </div>
     </div>

@@ -33,12 +33,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         className={cn(iconSizes[size], 'shrink-0')}
         aria-hidden="true"
       >
-        <rect width="64" height="64" rx="16" className="fill-[#14213D] dark:fill-[#1D2D4E]" />
-        <circle cx="32" cy="32" r="20" stroke="#3157D5" strokeWidth="2.5" />
+        <rect width="64" height="64" rx="16" className="fill-[#312E81] dark:fill-[#3730A3]" />
+        <circle cx="32" cy="32" r="20" stroke="#7C3AED" strokeWidth="2.5" />
         <path
           d="M16 32C16 23.163 23.163 16 32 16"
-          stroke="#7657E8"
-          strokeWidth="2.75"
+          stroke="#22D3EE"
+          strokeWidth="3"
           strokeLinecap="round"
         />
         <rect
@@ -48,9 +48,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           height="22"
           rx="5"
           fill="#FFFFFF"
-          fillOpacity="0.08"
+          fillOpacity="0.09"
           stroke="#FFFFFF"
-          strokeOpacity="0.22"
+          strokeOpacity="0.28"
           strokeWidth="1.5"
         />
         <path
@@ -64,7 +64,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {showWordmark && (
         <span
           className={cn(
-            'font-[var(--font-display)] font-bold tracking-tight text-[#14213D] dark:text-white whitespace-nowrap',
+            'font-[var(--font-display)] font-bold tracking-tight text-[#0F172A] dark:text-white whitespace-nowrap',
             wordmarkSizes[size]
           )}
         >

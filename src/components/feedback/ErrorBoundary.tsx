@@ -37,13 +37,13 @@ export class ErrorBoundary extends React.Component<
   render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <main className="min-h-screen flex items-center justify-center bg-[#F6F8FC] dark:bg-[#0B1220] px-4 py-16">
-          <div className="max-w-md w-full rounded-xl bg-white dark:bg-[#151F32] border border-slate-200 dark:border-[#24324B] p-8 text-center space-y-5">
+        <main className="min-h-screen flex items-center justify-center bg-[#F4F6FB] dark:bg-[#0B1020] px-4 py-16">
+          <div className="max-w-md w-full rounded-xl bg-white dark:bg-[#141B2D] border border-slate-200 dark:border-[#25304B] p-8 text-center space-y-5">
             <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#DC4545]/10 text-[#DC4545] dark:text-[#FCA5A5]">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
             <div className="space-y-2">
-              <h1 className="text-xl font-bold text-[#14213D] dark:text-white">
+              <h1 className="text-xl font-bold text-[#0F172A] dark:text-white">
                 Something went wrong
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">

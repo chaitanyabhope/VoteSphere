@@ -45,7 +45,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1220]/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1020]/65 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="votesphere-modal-title"
@@ -55,15 +55,15 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         className={cn(
-          'w-full rounded-xl bg-white dark:bg-[#151F32] border border-slate-200 dark:border-[#24324B] shadow-2xl overflow-hidden',
+          'w-full rounded-xl bg-white dark:bg-[#141B2D] border border-slate-200 dark:border-[#25304B] shadow-2xl overflow-hidden',
           sizeClasses[size]
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200/80 dark:border-[#24324B]">
+        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200/80 dark:border-[#25304B]">
           <div className="space-y-1">
             <h2
               id="votesphere-modal-title"
-              className="text-lg font-semibold text-[#14213D] dark:text-white"
+              className="text-lg font-semibold text-[#0F172A] dark:text-white"
             >
               {title}
             </h2>
@@ -75,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-[#14213D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1B2840] transition-colors cursor-pointer shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A243B] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -84,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="px-6 py-5 max-h-[70vh] overflow-y-auto">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50/80 dark:bg-[#111A2B] border-t border-slate-200/80 dark:border-[#24324B]">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50/80 dark:bg-[#0F1526] border-t border-slate-200/80 dark:border-[#25304B]">
             {footer}
           </div>
         )}

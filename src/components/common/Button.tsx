@@ -15,15 +15,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#3157D5] text-white hover:bg-[#2646B5] active:bg-[#1E3A9A] dark:bg-[#3157D5] dark:hover:bg-[#4169E8] border border-transparent',
+    'bg-[#4338CA] text-white hover:bg-[#3730A3] active:bg-[#312E81] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] border border-transparent',
   secondary:
-    'bg-[#14213D] text-white hover:bg-[#1E3056] dark:bg-[#24324B] dark:text-slate-100 dark:hover:bg-[#2D3E5C] border border-transparent',
+    'bg-[#0F172A] text-white hover:bg-[#1E293B] dark:bg-[#25304B] dark:text-slate-100 dark:hover:bg-[#314063] border border-transparent',
   outline:
-    'bg-transparent text-[#14213D] dark:text-slate-100 border border-slate-300 dark:border-[#334666] hover:bg-slate-100/80 dark:hover:bg-[#1B2840]',
+    'bg-white dark:bg-[#141B2D] text-[#0F172A] dark:text-slate-100 border border-slate-300 dark:border-[#303E5E] hover:bg-slate-50 dark:hover:bg-[#1B243B]',
   ghost:
-    'bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1B2840] hover:text-[#14213D] dark:hover:text-white border border-transparent',
+    'bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-[#1B243B] hover:text-[#0F172A] dark:hover:text-white border border-transparent',
   danger:
-    'bg-[#DC4545] text-white hover:bg-[#C23636] border border-transparent',
+    'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-transparent',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -54,7 +54,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || isLoading}
         className={cn(
-          'inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed',
+          'inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed active:scale-[0.99]',
           variantClasses[variant],
           sizeClasses[size],
           className

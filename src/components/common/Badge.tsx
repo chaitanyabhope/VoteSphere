@@ -12,11 +12,11 @@ export interface BadgeProps {
 
 const variantClasses: Record<BadgeVariant, string> = {
   neutral:
-    'text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2B3B57] bg-slate-50 dark:bg-[#1B2840]',
+    'text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#25304B] bg-slate-50 dark:bg-[#1A243B]',
   primary:
-    'text-[#2545B8] dark:text-[#93ADFF] border-[#3157D5]/25 dark:border-[#3157D5]/40 bg-[#3157D5]/8 dark:bg-[#3157D5]/18',
+    'text-[#3730A3] dark:text-[#A5B4FC] border-[#4338CA]/25 dark:border-[#6366F1]/40 bg-[#4338CA]/8 dark:bg-[#4338CA]/20',
   violet:
-    'text-[#5B3CC4] dark:text-[#C4B5FD] border-[#7657E8]/25 dark:border-[#7657E8]/40 bg-[#7657E8]/8 dark:bg-[#7657E8]/18',
+    'text-[#6D28D9] dark:text-[#C4B5FD] border-[#7C3AED]/25 dark:border-[#8B5CF6]/40 bg-[#7C3AED]/8 dark:bg-[#7C3AED]/20',
   success:
     'text-[#117A4F] dark:text-[#6EE7B7] border-[#16A36A]/25 dark:border-[#16A36A]/40 bg-[#16A36A]/8 dark:bg-[#16A36A]/15',
   warning:
@@ -24,7 +24,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   error:
     'text-[#B42323] dark:text-[#FCA5A5] border-[#DC4545]/25 dark:border-[#DC4545]/40 bg-[#DC4545]/8 dark:bg-[#DC4545]/15',
   demo:
-    'text-[#14213D] dark:text-slate-200 border-slate-300 dark:border-[#3B4E70] bg-transparent',
+    'text-[#0F172A] dark:text-slate-200 border-slate-300 dark:border-[#344363] bg-transparent',
 };
 
 export const Badge: React.FC<BadgeProps> = ({

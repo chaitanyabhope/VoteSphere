@@ -6,8 +6,8 @@ import { cn } from '../../utils/cn';
 
 const toastStyles: Record<ToastType, { icon: React.ReactNode; border: string }> = {
   info: {
-    icon: <Info className="h-4 w-4 text-[#3157D5] dark:text-[#819CFF]" aria-hidden="true" />,
-    border: 'border-slate-200 dark:border-[#2B3B57]',
+    icon: <Info className="h-4 w-4 text-[#4338CA] dark:text-[#22D3EE]" aria-hidden="true" />,
+    border: 'border-slate-200 dark:border-[#25304B]',
   },
   success: {
     icon: <CheckCircle2 className="h-4 w-4 text-[#16A36A] dark:text-[#34D399]" aria-hidden="true" />,
@@ -41,13 +41,13 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             role="status"
             className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-xl border bg-white dark:bg-[#151F32] p-4 shadow-lg',
+              'pointer-events-auto flex items-start gap-3 rounded-xl border bg-white dark:bg-[#141B2D] p-4 shadow-lg',
               style.border
             )}
           >
             <span className="mt-0.5 shrink-0">{style.icon}</span>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-sm font-semibold text-[#14213D] dark:text-white">{toast.title}</p>
+              <p className="text-sm font-semibold text-[#0F172A] dark:text-white">{toast.title}</p>
               {toast.description && (
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   {toast.description}
@@ -58,7 +58,7 @@ export const ToastContainer: React.FC = () => {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
-              className="shrink-0 rounded-md p-1 text-slate-400 hover:text-[#14213D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1B2840] transition-colors cursor-pointer"
+              className="shrink-0 rounded-md p-1 text-slate-400 hover:text-[#0F172A] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A243B] transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
