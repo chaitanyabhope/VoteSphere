@@ -1,0 +1,6 @@
+{
+  "name": "VoteSphere",
+  "description": "Your Voice. Your Vote. Your Future. A modern digital platform for creating, managing, and participating in elections with transparent administration and accessible user experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
