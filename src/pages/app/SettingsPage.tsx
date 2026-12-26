@@ -144,16 +144,9 @@ export const SettingsPage: React.FC = () => {
         </div>
         <div className="divide-y divide-slate-100 dark:divide-[#25304B]">
           <ToggleRow
-            id="pref-demo-watermark"
-            label="Show demo data labels"
-            description="Keep DEMO DATA badges visible across sample elections, metrics, and results."
-            checked={settings.showDemoWatermark}
-            onChange={(val) => updateSettings('showDemoWatermark', val)}
-          />
-          <ToggleRow
             id="pref-compact-cards"
             label="Compact election density"
-            description="Reserved layout preference for workspace density customization."
+            description="Display more elections per screen with tighter card spacing."
             checked={settings.compactCards}
             onChange={(val) => updateSettings('compactCards', val)}
           />

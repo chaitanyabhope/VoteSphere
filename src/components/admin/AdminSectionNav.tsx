@@ -20,35 +20,18 @@ export const AdminSectionNav: React.FC = () => {
     <div className="space-y-4">
       <div
         role="note"
-        className={cn(
-          'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm',
-          isLiveAdmin
-            ? 'border-[#059669]/35 bg-[#059669]/8 dark:bg-[#059669]/15'
-            : 'border-[#D97706]/35 bg-[#D97706]/8 dark:bg-[#D97706]/15'
-        )}
+        className="flex items-start gap-3 rounded-xl border border-[#059669]/35 bg-[#059669]/8 dark:bg-[#059669]/15 px-4 py-3 text-sm"
       >
-        {isLiveAdmin ? (
-          <ShieldCheck
-            className="h-4 w-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-        ) : (
-          <ShieldAlert
-            className="h-4 w-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-        )}
+        <ShieldCheck
+          className="h-4 w-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
         <div className="space-y-0.5">
-          <p className="font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
-            <span>{isLiveAdmin ? 'Verified Administrator Session' : 'Demo Admin Console Preview'}</span>
-            {!isLiveAdmin && (
-              <AlertTriangle className="h-3.5 w-3.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
-            )}
+          <p className="font-semibold text-[#0F172A] dark:text-white">
+            Verified Administrator Console
           </p>
           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-            {isLiveAdmin
-              ? 'Connected to Firebase with Firestore security rules enforcing administrator access. Moderation actions backed by Cloud Functions require deployment on a Blaze plan.'
-              : 'Previewing simulated admin controls in Demo Mode. Sign in with a verified administrator account and switch to Live mode to query protected Firestore data.'}
+            You can create and spotlight official 🔥 Main elections, manage platform records, and review moderation queues.
           </p>
         </div>
       </div>

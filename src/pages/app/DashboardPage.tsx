@@ -1,142 +1,206 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
-  Bell,
-  CalendarClock,
   CheckCircle2,
-  Clock,
   Compass,
-  FilePlus2,
+  Flame,
   KeyRound,
+  Plus,
   Radio,
-  Users,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Vote,
 } from 'lucide-react';
-import { DEMO_ACTIVITY_TIMELINE } from '../../data/activity';
-import { DEMO_ELECTIONS } from '../../data/elections';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { DemoBanner } from '../../components/common/DemoBanner';
+import {
+  listAllElectionsForAdmin,
+  listMyCreatedElections,
+  listPublicElections,
+} from '../../services/electionService';
+import { listMyParticipation } from '../../services/votingService';
+import type { ElectionDoc, ElectionParticipationDoc } from '../../types/firebase';
+import {
+  getComputedElectionPhase,
+  isMainElection,
+  sortElectionsFeaturedFirst,
+} from '../../utils/liveElection';
 import { Card } from '../../components/common/Card';
-import { StatusIndicator } from '../../components/common/StatusIndicator';
-import { PlatformElectionCard } from '../../components/cards/PlatformElectionCard';
-import { formatReadableDate } from '../../utils/discovery';
-
-const activityIcons = {
-  joined: Users,
-  invitation: KeyRound,
-  results: BarChart3,
-  created: FilePlus2,
-  reminder: Bell,
-};
+import { Button } from '../../components/common/Button';
+import { EmptyState } from '../../components/feedback/EmptyState';
+import { LiveElectionCard } from '../../components/elections/LiveElectionCard';
 
 export const DashboardPage: React.FC = () => {
   useDocumentTitle('Dashboard');
-  const { firebaseUser, profile } = useAuth();
+  const { firebaseUser, profile, isSuperAdmin } = useAuth();
+
+  const [publicElections, setPublicElections] = useState<ElectionDoc[]>([]);
+  const [myCreated, setMyCreated] = useState<ElectionDoc[]>([]);
+  const [receipts, setReceipts] = useState<ElectionParticipationDoc[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const displayName =
     profile?.fullName ||
     firebaseUser?.displayName ||
     firebaseUser?.phoneNumber ||
     firebaseUser?.email ||
     'Member';
-  const organization = profile?.organization || 'Your VoteSphere Workspace';
+  const organization = profile?.organization || 'VoteSphere Workspace';
 
-  const activeElections = DEMO_ELECTIONS.filter((e) => e.status === 'Active');
-  const upcomingElections = DEMO_ELECTIONS.filter((e) => e.status === 'Upcoming');
-  const completedElections = DEMO_ELECTIONS.filter((e) => e.status === 'Completed');
-  const myParticipations = DEMO_ELECTIONS.filter((e) => e.userParticipated);
-  const awaitingParticipation = activeElections.filter((e) => !e.userParticipated);
-  const recentlyJoined = DEMO_ELECTIONS.filter((e) => e.userRole === 'Participant').slice(0, 2);
-  const recommended = DEMO_ELECTIONS.filter((e) => e.recommended).slice(0, 4);
+  const loadWorkspace = async () => {
+    if (!firebaseUser) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [pubList, createdList, receiptList] = await Promise.all([
+        isSuperAdmin ? listAllElectionsForAdmin(60) : listPublicElections(60),
+        listMyCreatedElections(firebaseUser.uid, 50),
+        listMyParticipation(firebaseUser.uid).catch(() => [] as ElectionParticipationDoc[]),
+      ]);
+      setPublicElections(sortElectionsFeaturedFirst(pubList));
+      setMyCreated(sortElectionsFeaturedFirst(createdList));
+      setReceipts(receiptList);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load elections from Firestore.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadWorkspace();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseUser?.uid, isSuperAdmin]);
+
+  const mergedElections = useMemo(() => {
+    const byId = new Map<string, ElectionDoc>();
+    for (const el of publicElections) byId.set(el.id, el);
+    for (const el of myCreated) byId.set(el.id, el);
+    return sortElectionsFeaturedFirst(Array.from(byId.values()));
+  }, [publicElections, myCreated]);
+
+  const mainElections = useMemo(
+    () => mergedElections.filter((e) => isMainElection(e) && e.status !== 'draft'),
+    [mergedElections]
+  );
+  const communityElections = useMemo(
+    () => mergedElections.filter((e) => !isMainElection(e) && e.status !== 'draft'),
+    [mergedElections]
+  );
+  const liveCount = useMemo(
+    () => mergedElections.filter((e) => getComputedElectionPhase(e) === 'Live').length,
+    [mergedElections]
+  );
 
   const summaryStats = [
     {
-      label: 'Available Elections',
-      value: DEMO_ELECTIONS.length,
-      helper: 'Across 9 demo categories',
+      label: 'Live Elections',
+      value: liveCount,
+      helper: 'Open for voting now',
+      icon: Radio,
+      accent: 'text-emerald-600 dark:text-emerald-300 bg-emerald-500/12 dark:bg-emerald-500/20',
+    },
+    {
+      label: 'Main Elections',
+      value: mainElections.length,
+      helper: 'Admin-featured & important',
+      icon: Flame,
+      accent: 'text-orange-600 dark:text-orange-300 bg-orange-500/12 dark:bg-orange-500/20',
+    },
+    {
+      label: 'Created by You',
+      value: myCreated.length,
+      helper: isSuperAdmin ? 'Main or community elections' : 'Community elections',
       icon: Compass,
       accent: 'text-[#4338CA] dark:text-[#22D3EE] bg-[#4338CA]/10 dark:bg-[#4F46E5]/20',
     },
     {
-      label: 'My Participations',
-      value: myParticipations.length,
-      helper: 'Recorded in demo history',
+      label: 'Votes Cast',
+      value: receipts.length,
+      helper: 'Verified participation receipts',
       icon: CheckCircle2,
-      accent: 'text-[#059669] dark:text-[#34D399] bg-[#059669]/10 dark:bg-[#059669]/20',
-    },
-    {
-      label: 'Active Elections',
-      value: activeElections.length,
-      helper: 'Open for preview now',
-      icon: Radio,
       accent: 'text-[#7C3AED] dark:text-[#A78BFA] bg-[#7C3AED]/10 dark:bg-[#7C3AED]/20',
-    },
-    {
-      label: 'Completed Elections',
-      value: completedElections.length,
-      helper: 'Demo results published',
-      icon: BarChart3,
-      accent: 'text-[#0891B2] dark:text-[#22D3EE] bg-[#0891B2]/10 dark:bg-[#0891B2]/20',
     },
   ];
 
   return (
     <div className="space-y-8">
-      {/* Welcome Banner */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE]">
-            Overview · {organization}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            Welcome back, {displayName}!
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-            Stay informed, participate in elections, and make your voice count.
-          </p>
-        </div>
+      {/* Header */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-[#25304B] bg-gradient-to-br from-white via-[#F4F6FB] to-indigo-50/60 dark:from-[#141B2D] dark:via-[#111729] dark:to-[#181B36] p-6 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#4338CA]/10 dark:bg-[#4F46E5]/20 blur-3xl"
+        />
+        <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE]">
+                {organization}
+              </p>
+              {isSuperAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-orange-400/40 bg-orange-500/12 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:text-orange-200">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  <span>Admin · Can publish Main elections</span>
+                </span>
+              )}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+              Welcome back, {displayName}
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl">
+              Discover featured Main elections, explore community polls, or launch your own election in minutes.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Link
-            to="/invitation"
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-slate-300 dark:border-[#303E5E] bg-white dark:bg-[#141B2D] text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:border-[#4338CA]/50 transition-colors"
-          >
-            <KeyRound className="h-4 w-4 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
-            <span>Enter Invite Code</span>
-          </Link>
-          <Link
-            to="/explore"
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-medium transition-colors"
-          >
-            <span>Explore Elections</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              to="/invitation"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-slate-300 dark:border-[#303E5E] bg-white dark:bg-[#141B2D] text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:border-[#4338CA]/50 transition-colors"
+            >
+              <KeyRound className="h-4 w-4 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
+              <span>Invite Code</span>
+            </Link>
+            <Link
+              to="/create-election"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Create Election</span>
+            </Link>
+          </div>
         </div>
       </section>
 
-      <DemoBanner
-        title="Sample Dashboard Content — Demo Mode Preview"
-        description="Counts, activity entries, and recommended elections below are illustrative preview records. Sign in and switch to Live mode in the sidebar to connect your real Firebase profile, participation receipts, notifications, and live election workflows."
-      />
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-200"
+        >
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void loadWorkspace()} leftIcon={<RefreshCw className="h-3.5 w-3.5" />}>
+            Retry
+          </Button>
+        </div>
+      )}
 
-      {/* Summary Stat Cards */}
+      {/* KPI Row */}
       <section aria-label="Election summary statistics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {summaryStats.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.label} padding="md" className="space-y-4">
+            <Card key={stat.label} padding="md" className="space-y-3 transition-transform duration-200 hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-3">
                 <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl shrink-0 ${stat.accent}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                  DEMO
-                </span>
               </div>
               <div className="space-y-0.5 min-w-0">
                 <p className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white tabular-nums font-[var(--font-display)]">
-                  {stat.value}
+                  {loading ? '—' : stat.value}
                 </p>
                 <p className="text-sm font-medium text-[#0F172A] dark:text-slate-200">
                   {stat.label}
@@ -148,219 +212,180 @@ export const DashboardPage: React.FC = () => {
         })}
       </section>
 
-      {/* Main Grid: Your Election Activity + Recent Activity Timeline */}
+      {/* Main / Hot Elections Spotlight */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+              <span aria-hidden="true">🔥</span>
+              <span>Main &amp; Important Elections</span>
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Official featured elections published by VoteSphere administrators.
+            </p>
+          </div>
+          {isSuperAdmin && (
+            <Link
+              to="/create-election?tier=main"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 dark:text-orange-300 hover:underline whitespace-nowrap"
+            >
+              <span>Publish Main Election</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {[0, 1].map((idx) => (
+              <div key={idx} className="h-56 rounded-2xl border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] animate-pulse" />
+            ))}
+          </div>
+        ) : mainElections.length === 0 ? (
+          <EmptyState
+            icon={<span className="text-xl" aria-hidden="true">🔥</span>}
+            title="No Main elections published yet"
+            description={
+              isSuperAdmin
+                ? 'As an administrator, you can publish a featured Main election with the Hot tag to spotlight it here for every member.'
+                : 'When administrators publish an official Main election, it will appear right here at the top of your dashboard.'
+            }
+            actionLabel={isSuperAdmin ? 'Create Main Election' : 'Create Community Election'}
+            actionTo={isSuperAdmin ? '/create-election?tier=main' : '/create-election'}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {mainElections.slice(0, 4).map((election) => (
+              <LiveElectionCard
+                key={election.id}
+                election={election}
+                layout="spotlight"
+                isOwner={election.creatorUID === firebaseUser?.uid || isSuperAdmin}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Community Elections & Quick Actions */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <section className="xl:col-span-2 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
-              Your Election Activity
-            </h2>
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white flex items-center gap-2">
+                <Sparkles className="h-4.5 w-4.5 text-[#4338CA] dark:text-[#22D3EE]" aria-hidden="true" />
+                <span>Community Elections</span>
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Created by members for clubs, campuses, teams, and local groups.
+              </p>
+            </div>
             <Link
-              to="/my-elections"
+              to="/explore"
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE] hover:underline whitespace-nowrap"
             >
-              <span>Manage all</span>
+              <span>Explore all</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Recently Joined */}
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-white">
-                <Users className="h-4 w-4 text-[#4338CA] dark:text-[#22D3EE]" aria-hidden="true" />
-                <span>Recently Joined Elections</span>
-              </div>
-              <ul className="divide-y divide-slate-100 dark:divide-[#25304B]">
-                {recentlyJoined.map((election) => (
-                  <li key={election.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
-                    <Link
-                      to={`/election/${election.id}`}
-                      className="text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors block"
-                    >
-                      {election.title}
-                    </Link>
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="truncate">{election.organization}</span>
-                      <StatusIndicator status={election.status} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[0, 1].map((idx) => (
+                <div key={idx} className="h-48 rounded-xl border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] animate-pulse" />
+              ))}
+            </div>
+          ) : communityElections.length === 0 ? (
+            <EmptyState
+              icon={<Vote className="h-6 w-6" aria-hidden="true" />}
+              title="No community elections yet"
+              description="Be the first to organize a community election for your group, class, or organization."
+              actionLabel="Create Election"
+              actionTo="/create-election"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {communityElections.slice(0, 4).map((election) => (
+                <LiveElectionCard key={election.id} election={election} />
+              ))}
+            </div>
+          )}
+        </section>
 
-            {/* Awaiting Participation */}
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-white">
-                <Clock className="h-4 w-4 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
-                <span>Awaiting Participation</span>
-              </div>
+        {/* Right column: Participation + Quick Actions */}
+        <section className="space-y-4">
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
+            Your Activity
+          </h2>
+          <Card padding="md" className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                Recent Participation Receipts
+              </p>
+              <Link to="/my-votes" className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE] hover:underline">
+                View all
+              </Link>
+            </div>
+            {receipts.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                No votes recorded on your account yet. When you vote in an election, your confirmation receipt will appear here without revealing your ballot choice.
+              </p>
+            ) : (
               <ul className="divide-y divide-slate-100 dark:divide-[#25304B]">
-                {awaitingParticipation.slice(0, 2).map((election) => (
-                  <li key={election.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                {receipts.slice(0, 4).map((receipt) => (
+                  <li key={receipt.electionId} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
                     <Link
-                      to={`/election/${election.id}`}
-                      className="text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors block"
+                      to={`/election/${receipt.electionId}`}
+                      className="text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:text-[#4338CA] dark:hover:text-[#22D3EE] block truncate"
                     >
-                      {election.title}
+                      {receipt.electionTitle}
                     </Link>
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="tabular-nums">Closes {formatReadableDate(election.endDate)}</span>
-                      <Link
-                        to={`/election/${election.id}`}
-                        className="font-medium text-[#4338CA] dark:text-[#22D3EE] hover:underline whitespace-nowrap"
-                      >
-                        Review
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-
-            {/* Upcoming Elections */}
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-white">
-                <CalendarClock className="h-4 w-4 text-[#0891B2] dark:text-[#22D3EE]" aria-hidden="true" />
-                <span>Upcoming Elections</span>
-              </div>
-              <ul className="divide-y divide-slate-100 dark:divide-[#25304B]">
-                {upcomingElections.slice(0, 2).map((election) => (
-                  <li key={election.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
-                    <Link
-                      to={`/election/${election.id}`}
-                      className="text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors block"
-                    >
-                      {election.title}
-                    </Link>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                      Opens {formatReadableDate(election.startDate)} · {election.category}
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                      Receipt: {receipt.receiptRef}
                     </p>
                   </li>
                 ))}
               </ul>
-            </Card>
+            )}
+          </Card>
 
-            {/* Completed Elections */}
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-white">
-                <CheckCircle2 className="h-4 w-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
-                <span>Completed Elections</span>
-              </div>
-              <ul className="divide-y divide-slate-100 dark:divide-[#25304B]">
-                {completedElections.slice(0, 2).map((election) => (
-                  <li key={election.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
-                    <Link
-                      to={`/results?election=${election.id}`}
-                      className="text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors block"
-                    >
-                      {election.title}
-                    </Link>
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="tabular-nums">Ended {formatReadableDate(election.endDate)}</span>
-                      <Link
-                        to={`/results?election=${election.id}`}
-                        className="font-medium text-[#059669] dark:text-[#34D399] hover:underline whitespace-nowrap"
-                      >
-                        Demo Results
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </div>
-        </section>
-
-        {/* Recent Activity Timeline */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
-              Recent Activity
-            </h2>
+          <Card padding="md" className="space-y-2.5">
+            <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+              Quick Actions
+            </p>
             <Link
-              to="/notifications"
-              className="text-xs font-semibold text-[#4338CA] dark:text-[#22D3EE] hover:underline whitespace-nowrap"
+              to="/explore"
+              className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-[#25304B] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:border-[#4338CA]/50 transition-colors"
             >
-              Notifications
+              <span className="inline-flex items-center gap-2">
+                <Compass className="h-4 w-4 text-[#4338CA] dark:text-[#22D3EE]" aria-hidden="true" />
+                Browse Elections
+              </span>
+              <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
             </Link>
-          </div>
-
-          <Card padding="md">
-            <ol className="space-y-5">
-              {DEMO_ACTIVITY_TIMELINE.map((item, idx) => {
-                const Icon = activityIcons[item.type];
-                const isLast = idx === DEMO_ACTIVITY_TIMELINE.length - 1;
-                return (
-                  <li key={item.id} className="relative flex gap-3.5">
-                    {!isLast && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-[15px] top-9 -bottom-4 w-px bg-slate-200 dark:bg-[#25304B]"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#4338CA]/10 dark:bg-[#4F46E5]/20 text-[#4338CA] dark:text-[#22D3EE] shrink-0">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="space-y-0.5 min-w-0">
-                      <p className="text-sm font-medium text-[#0F172A] dark:text-white leading-snug">
-                        {item.title}
-                      </p>
-                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                        {item.description}
-                      </p>
-                      <div className="flex items-center gap-3 pt-0.5">
-                        <span className="text-[11px] text-slate-500 dark:text-slate-500">
-                          {item.timestamp}
-                        </span>
-                        {item.relatedElectionId && (
-                          <Link
-                            to={`/election/${item.relatedElectionId}`}
-                            className="text-[11px] font-medium text-[#4338CA] dark:text-[#22D3EE] hover:underline"
-                          >
-                            View election
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <Link
+              to="/manage-elections"
+              className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-[#25304B] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:border-[#4338CA]/50 transition-colors"
+            >
+              <span className="inline-flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
+                Manage My Elections
+              </span>
+              <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/create-election"
+              className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-[#25304B] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:border-[#4338CA]/50 transition-colors"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
+                {isSuperAdmin ? 'Create Main or Community Election' : 'Create Community Election'}
+              </span>
+              <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            </Link>
           </Card>
         </section>
       </div>
-
-      {/* Recommended for You */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] dark:text-white">
-              Recommended for You
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Sample elections curated based on campus and community categories (demo content).
-            </p>
-          </div>
-          <Link
-            to="/explore"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4338CA] dark:text-[#22D3EE] hover:underline whitespace-nowrap shrink-0"
-          >
-            <span>Browse all elections</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {recommended.map((election) => (
-            <PlatformElectionCard
-              key={election.id}
-              election={election}
-              actionLabel="View Election"
-            />
-          ))}
-        </div>
-      </section>
     </div>
   );
 };

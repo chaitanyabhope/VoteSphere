@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Inbox } from 'lucide-react';
 import { Button } from '../common/Button';
 
@@ -7,6 +8,7 @@ interface EmptyStateProps {
   title: string;
   description: string;
   actionLabel?: string;
+  actionTo?: string;
   onAction?: () => void;
 }
 
@@ -15,6 +17,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   title,
   description,
   actionLabel,
+  actionTo,
   onAction,
 }) => {
   return (
@@ -26,7 +29,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">
         {description}
       </p>
-      {actionLabel && onAction && (
+      {actionLabel && actionTo && (
+        <Link
+          to={actionTo}
+          className="mt-6 inline-flex items-center justify-center h-10 px-5 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-sm font-semibold transition-colors"
+        >
+          {actionLabel}
+        </Link>
+      )}
+      {actionLabel && !actionTo && onAction && (
         <Button variant="primary" size="md" onClick={onAction} className="mt-6">
           {actionLabel}
         </Button>

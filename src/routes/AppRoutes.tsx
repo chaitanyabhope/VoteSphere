@@ -173,14 +173,14 @@ export const AppRoutes: React.FC = () => {
               <StagePlaceholderPage
                 eyebrow="Help & Support"
                 title="Help & Support"
-                description="Support guides, organizer checklists, and verified contact channels will be connected alongside backend workflows in Prompt 4."
-                targetStage="Prompt 4"
+                description="Organizer guides, participant FAQs, and security documentation for VoteSphere."
+                targetStage="VoteSphere"
                 icon={<HelpCircle className="h-5 w-5" aria-hidden="true" />}
                 plannedItems={[
-                  'Organizer setup guide',
-                  'Participant FAQ & accessibility notes',
+                  'Creating Community & Main elections',
+                  'Participant eligibility & privacy FAQ',
                   'GitHub Pages deployment instructions',
-                  'Verified support contact workflow',
+                  'Verified support contact channels',
                 ]}
               />
             }

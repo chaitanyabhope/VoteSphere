@@ -42,6 +42,8 @@ export type ElectionStatus =
 export type ElectionVisibility = 'public' | 'private' | 'invite_only';
 export type ResultsVisibility = 'after_close' | 'live' | 'admin_only';
 export type SelectionMode = 'single' | 'multiple';
+export type ElectionTier = 'main' | 'normal';
+export type ElectionImportanceTag = 'hot' | 'official' | 'none';
 
 export interface ElectionDoc {
   id: string;
@@ -50,6 +52,10 @@ export interface ElectionDoc {
   description: string;
   organization: string;
   category: ElectionCategory;
+  electionTier?: ElectionTier;
+  isFeatured?: boolean;
+  isImportant?: boolean;
+  importanceTag?: ElectionImportanceTag;
   creatorUID: string;
   creatorName?: string;
   status: ElectionStatus;

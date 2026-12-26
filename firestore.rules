@@ -114,6 +114,10 @@ service cloud.firestore {
         data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
         data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120 &&
         data.category in ['campus', 'workplace', 'community', 'association', 'nonprofit', 'other'] &&
+        (!('electionTier' in data) || data.electionTier in ['main', 'normal']) &&
+        isOptionalBool(data, 'isFeatured') &&
+        isOptionalBool(data, 'isImportant') &&
+        (!('importanceTag' in data) || data.importanceTag in ['hot', 'official', 'none']) &&
         data.creatorUID is string && isValidId(data.creatorUID) &&
         isOptionalString(data, 'creatorName', 80) &&
         data.status in ['draft', 'published', 'active', 'paused', 'closed', 'cancelled', 'archived', 'suspended'] &&
@@ -298,10 +302,19 @@ service cloud.firestore {
         ]) &&
         incoming().keys().hasOnly([
           'id', 'title', 'shortDescription', 'description', 'organization', 'category',
+          'electionTier', 'isFeatured', 'isImportant', 'importanceTag',
           'creatorUID', 'creatorName', 'status', 'visibility', 'resultsVisibility',
           'selectionMode', 'maxSelections', 'rules', 'startAt', 'endAt', 'bannerURL',
           'totalVotes', 'candidateCount', 'eligibleCount', 'createdAt', 'updatedAt'
         ]) &&
+        (
+          isAdmin() || (
+            (!('electionTier' in incoming()) || incoming().electionTier == 'normal') &&
+            (!('isFeatured' in incoming()) || incoming().isFeatured == false) &&
+            (!('isImportant' in incoming()) || incoming().isImportant == false) &&
+            (!('importanceTag' in incoming()) || incoming().importanceTag == 'none')
+          )
+        ) &&
         incoming().status in ['draft', 'published'] &&
         incoming().totalVotes == 0 &&
         incoming().candidateCount == 0 &&
@@ -323,6 +336,7 @@ service cloud.firestore {
             isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'shortDescription', 'description', 'organization', 'category',
+              'electionTier', 'isFeatured', 'isImportant', 'importanceTag',
               'status', 'visibility', 'resultsVisibility', 'selectionMode', 'maxSelections',
               'rules', 'startAt', 'endAt', 'bannerURL', 'candidateCount', 'updatedAt'
             ])

@@ -22,7 +22,9 @@ import {
 import type {
   ElectionCategory,
   ElectionDoc,
+  ElectionImportanceTag,
   ElectionStatus,
+  ElectionTier,
   ElectionVisibility,
   EligibleParticipantDoc,
   ResultsVisibility,
@@ -40,6 +42,10 @@ export interface CreateElectionInput {
   description: string;
   organization: string;
   category: ElectionCategory;
+  electionTier?: ElectionTier;
+  isFeatured?: boolean;
+  isImportant?: boolean;
+  importanceTag?: ElectionImportanceTag;
   visibility: ElectionVisibility;
   resultsVisibility: ResultsVisibility;
   selectionMode: SelectionMode;
@@ -61,6 +67,16 @@ export async function listPublicElections(maxCount = 50): Promise<ElectionDoc[]>
       limit(Math.min(maxCount, 100))
     );
     const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as ElectionDoc);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'elections', auth?.currentUser);
+  }
+}
+
+export async function listAllElectionsForAdmin(maxCount = 100): Promise<ElectionDoc[]> {
+  const database = requireDb();
+  try {
+    const snap = await getDocs(query(collection(database, 'elections'), limit(Math.min(maxCount, 100))));
     return snap.docs.map((d) => d.data() as ElectionDoc);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'elections', auth?.currentUser);
@@ -108,6 +124,10 @@ export async function createElection(
     description: input.description.trim().slice(0, 2000),
     organization: input.organization.trim().slice(0, 120),
     category: input.category,
+    electionTier: input.electionTier ?? 'normal',
+    isFeatured: Boolean(input.isFeatured),
+    isImportant: Boolean(input.isImportant),
+    importanceTag: input.importanceTag ?? (input.electionTier === 'main' ? 'hot' : 'none'),
     creatorUID: uid,
     creatorName: creatorName.trim().slice(0, 80) || 'Organizer',
     status: input.status ?? 'draft',
@@ -143,6 +163,26 @@ export async function updateElectionStatus(
   try {
     await updateDoc(doc(database, 'elections', electionId), {
       status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `elections/${electionId}`, auth?.currentUser);
+  }
+}
+
+export async function updateElectionHighlight(
+  electionId: string,
+  patch: {
+    electionTier: ElectionTier;
+    isFeatured: boolean;
+    isImportant: boolean;
+    importanceTag: ElectionImportanceTag;
+  }
+): Promise<void> {
+  const database = requireDb();
+  try {
+    await updateDoc(doc(database, 'elections', electionId), {
+      ...patch,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

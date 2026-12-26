@@ -146,6 +146,24 @@
           "type": "string",
           "enum": ["campus", "workplace", "community", "association", "nonprofit", "other"]
         },
+        "electionTier": {
+          "type": "string",
+          "enum": ["main", "normal"],
+          "description": "Main elections are admin-only featured elections; normal elections can be created by any verified member."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Admin-only spotlight flag for featured elections."
+        },
+        "isImportant": {
+          "type": "boolean",
+          "description": "Admin-only importance marker."
+        },
+        "importanceTag": {
+          "type": "string",
+          "enum": ["hot", "official", "none"],
+          "description": "Admin-only highlight tag (hot displays the fire badge)."
+        },
         "creatorUID": {
           "type": "string",
           "minLength": 1,

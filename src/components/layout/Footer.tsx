@@ -54,12 +54,12 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/login" className="hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors">
-                  Login (Placeholder)
+                  Login
                 </Link>
               </li>
               <li>
                 <Link to="/register" className="hover:text-[#4338CA] dark:hover:text-[#22D3EE] transition-colors">
-                  Register (Placeholder)
+                  Register
                 </Link>
               </li>
             </ul>
@@ -90,7 +90,7 @@ export const Footer: React.FC = () => {
 
         <div className="mt-12 pt-6 border-t border-slate-200/80 dark:border-[#25304B] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <p>© 2026 VoteSphere. All rights reserved.</p>
-          <p>Frontend foundation preview — all sample election records and metrics are illustrative demo data.</p>
+          <p>Digital election platform built for campuses, communities, and organizations.</p>
         </div>
       </div>
     </footer>

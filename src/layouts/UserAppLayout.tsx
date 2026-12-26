@@ -80,12 +80,12 @@ const ADMIN_DEMO_NAV: NavEntry[] = [
 ];
 
 function getHeaderTitle(pathname: string): string {
-  if (pathname === '/dashboard') return 'Dashboard Overview';
-  if (pathname === '/explore') return 'Discover Elections';
+  if (pathname === '/dashboard') return 'Dashboard';
+  if (pathname === '/explore') return 'Explore Elections';
   if (pathname.startsWith('/election/')) return 'Election Details';
   if (pathname.startsWith('/candidate/')) return 'Candidate Profile';
-  if (pathname.startsWith('/vote-placeholder/')) return 'Voting Preview';
-  if (pathname.startsWith('/vote/')) return 'Demo Voting Interface';
+  if (pathname.startsWith('/vote-placeholder/')) return 'Ballot Preview';
+  if (pathname.startsWith('/vote/')) return 'Cast Your Vote';
   if (pathname === '/my-elections') return 'My Elections';
   if (pathname === '/my-votes') return 'My Votes';
   if (pathname === '/results') return 'Election Results';
@@ -93,17 +93,17 @@ function getHeaderTitle(pathname: string): string {
   if (pathname === '/profile') return 'My Profile';
   if (pathname === '/settings') return 'Settings';
   if (pathname === '/invitation') return 'Invitation Access';
-  if (pathname === '/create-election') return 'Create Election Wizard';
+  if (pathname === '/create-election') return 'Create Election';
   if (pathname === '/creator-dashboard') return 'Creator Dashboard';
   if (pathname === '/manage-elections') return 'Manage Elections';
   if (pathname.startsWith('/manage-candidates/')) return 'Candidate Management';
   if (pathname.startsWith('/manage-participants/')) return 'Participant Management';
   if (pathname.startsWith('/manage-invitations/')) return 'Invitation Management';
   if (pathname.startsWith('/election-analytics/')) return 'Election Analytics';
-  if (pathname === '/admin') return 'Admin Console (Demo)';
-  if (pathname === '/admin/users') return 'User Administration (Demo)';
-  if (pathname === '/admin/reports') return 'Reports & Moderation (Demo)';
-  if (pathname === '/admin/settings') return 'Platform Settings (Demo)';
+  if (pathname === '/admin') return 'Admin Console';
+  if (pathname === '/admin/users') return 'User Administration';
+  if (pathname === '/admin/reports') return 'Reports & Moderation';
+  if (pathname === '/admin/settings') return 'Platform Settings';
   return 'VoteSphere Workspace';
 }
 
@@ -113,29 +113,21 @@ export const UserAppLayout: React.FC = () => {
   const {
     firebaseUser,
     profile,
-    isAuthenticated,
     isSuperAdmin,
-    isDemoMode,
-    setDemoMode,
     signOut,
   } = useAuth();
-  const { unreadCount } = useDemoWorkspace();
   const { showToast } = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const unreadCount = 0;
 
-  const useLive = isAuthenticated && !isDemoMode;
   const activeName =
     profile?.fullName ||
     firebaseUser?.displayName ||
     firebaseUser?.phoneNumber ||
     firebaseUser?.email ||
     'VoteSphere Member';
-  const activeSubtitle = useLive
-    ? isSuperAdmin
-      ? 'Super Admin · Live'
-      : 'Firebase Account · Live'
-    : 'Sample Data Preview';
+  const activeSubtitle = isSuperAdmin ? 'Administrator' : 'Member';
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -268,32 +260,18 @@ export const UserAppLayout: React.FC = () => {
         )}
       </Link>
 
-      {isAuthenticated ? (
-        <button
-          type="button"
-          onClick={handleLogout}
-          title={isCollapsed ? 'Sign Out' : undefined}
-          className={cn(
-            'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
-            isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
-          )}
-        >
-          <LogOut className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-          {!isCollapsed && <span className="truncate">Sign Out</span>}
-        </button>
-      ) : (
-        <Link
-          to="/login"
-          title={isCollapsed ? 'Sign In' : undefined}
-          className={cn(
-            'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-[#4338CA] dark:text-[#22D3EE] hover:bg-[#4338CA]/10 dark:hover:bg-[#4F46E5]/20 transition-colors',
-            isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
-          )}
-        >
-          <LogIn className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-          {!isCollapsed && <span className="truncate">Sign In</span>}
-        </Link>
-      )}
+      <button
+        type="button"
+        onClick={handleLogout}
+        title={isCollapsed ? 'Sign Out' : undefined}
+        className={cn(
+          'w-full flex items-center gap-2.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-[#DC2626] dark:hover:text-[#F87171] transition-colors cursor-pointer',
+          isCollapsed ? 'h-9 w-9 mx-auto justify-center' : 'h-8.5 px-3'
+        )}
+      >
+        <LogOut className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+        {!isCollapsed && <span className="truncate">Sign Out</span>}
+      </button>
     </div>
   );
 
@@ -408,23 +386,12 @@ export const UserAppLayout: React.FC = () => {
                 {getHeaderTitle(location.pathname)}
               </p>
               <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
-                {useLive
-                  ? 'Connected to Firebase · Live mode'
-                  : 'Demo workspace · Preview mode'}
+                {isSuperAdmin ? 'VoteSphere Admin Workspace' : 'Your Voice. Your Vote. Your Future.'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => setDemoMode(!isDemoMode)}
-                className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#25304B] bg-white dark:bg-[#141B2D] text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#4338CA]/40 dark:hover:border-[#7C3AED]/50 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <span>{useLive ? 'Switch to Demo' : 'Switch to Live'}</span>
-              </button>
-            )}
 
             <Link
               to="/invitation"
